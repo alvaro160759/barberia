@@ -3,15 +3,14 @@ import type { PublicBarber, BookingFormValues } from 'src/hooks/use-public-booki
 import { useFormContext } from 'react-hook-form';
 
 import Box from '@mui/material/Box';
-import Grid from '@mui/material/Grid';
+import Paper from '@mui/material/Paper';
 import Avatar from '@mui/material/Avatar';
-import Rating from '@mui/material/Rating';
 import Typography from '@mui/material/Typography';
 
 import { Iconify } from 'src/components/iconify';
+import { CONFIG } from 'src/config-global';
 
 import { StepLayout } from './step-layout';
-import { SelectableCard } from './selectable-card';
 
 interface BarberStepProps {
   barbers: PublicBarber[];
@@ -22,6 +21,15 @@ export function BarberStep({ barbers, loading }: BarberStepProps) {
   const { watch, setValue, formState: { errors } } = useFormContext<BookingFormValues>();
   const selectedId = watch('stepTwo.barber_id');
 
+  const getInitials = (barber: PublicBarber) =>
+    `${barber.first_name?.[0] ?? ''}${barber.last_name?.[0] ?? ''}`.toUpperCase() || '?';
+
+  const getAvatarSrc = (barber: PublicBarber) => {
+    const avatar = barber.avatar || barber.avatar_url || barber.photo_url;
+    if (!avatar) return undefined;
+    return avatar.startsWith('http') ? avatar : `${CONFIG.site.serverUrl}${avatar}`;
+  };
+
   return (
     <StepLayout
       title="Selecciona el barbero"
@@ -31,41 +39,74 @@ export function BarberStep({ barbers, loading }: BarberStepProps) {
       emptyMessage="No hay barberos disponibles en esta sede."
       error={errors.stepTwo?.barber_id?.message}
     >
-      <Grid container spacing={1.5}>
+      <Box
+        sx={{
+          display: 'flex',
+          gap: 2,
+          overflowX: 'auto',
+          pb: 1,
+          '&::-webkit-scrollbar': { height: 6 },
+          '&::-webkit-scrollbar-thumb': { bgcolor: 'grey.300', borderRadius: 3 },
+        }}
+      >
         {barbers.map((barber) => {
           const selected = Number(selectedId) === Number(barber.id);
-          const initials = `${barber.first_name?.[0] ?? ''}${barber.last_name?.[0] ?? ''}`;
           return (
-            <Grid item xs={12} sm={6} key={barber.id}>
-              <SelectableCard
-                selected={selected}
-                onClick={() => setValue('stepTwo.barber_id', Number(barber.id), { shouldValidate: true })}
+            <Paper
+              key={barber.id}
+              onClick={() => setValue('stepTwo.barber_id', Number(barber.id), { shouldValidate: true })}
+              sx={{
+                p: 1.5,
+                cursor: 'pointer',
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: selected ? 2 : 1,
+                borderColor: selected ? 'primary.main' : 'grey.300',
+                bgcolor: selected ? 'primary.lighter' : 'background.paper',
+                boxShadow: selected ? 3 : 0,
+                borderRadius: 2,
+                width: 160,
+                flexShrink: 0,
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  borderColor: selected ? 'primary.main' : 'primary.light',
+                  boxShadow: 2,
+                },
+              }}
+            >
+              {selected && (
+                <Iconify
+                  icon="solar:check-circle-bold"
+                  sx={{ position: 'absolute', top: 8, right: 8, color: 'primary.main', fontSize: 20 }}
+                />
+              )}
+              <Avatar
+                src={getAvatarSrc(barber)}
+                sx={{
+                  mb: 1,
+                  width: 72,
+                  height: 72,
+                  bgcolor: selected ? 'primary.main' : 'grey.300',
+                  color: selected ? 'white' : 'grey.700',
+                  fontWeight: 700,
+                  fontSize: 24,
+                }}
               >
-                <Avatar
-                  src={barber.photo_url || barber.avatar_url || undefined}
-                  sx={{ width: 56, height: 56, bgcolor: 'primary.main', fontSize: '1.25rem', flexShrink: 0 }}
-                >
-                  {initials}
-                </Avatar>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="subtitle1" noWrap>
-                    {barber.first_name} {barber.last_name}
-                  </Typography>
-                  <Rating value={barber.rating ?? 5} readOnly size="small" />
-                  {barber.phone && (
-                    <Typography variant="body2" color="text.secondary" noWrap>
-                      {barber.phone}
-                    </Typography>
-                  )}
-                </Box>
-                {selected && (
-                  <Iconify icon="solar:check-circle-bold" width={24} sx={{ color: 'primary.main', flexShrink: 0 }} />
-                )}
-              </SelectableCard>
-            </Grid>
+                {getInitials(barber)}
+              </Avatar>
+              <Typography variant="body2" fontWeight={600} noWrap sx={{ display: 'block', maxWidth: '100%' }}>
+                {barber.first_name} {barber.last_name}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Barbero
+              </Typography>
+            </Paper>
           );
         })}
-      </Grid>
+      </Box>
     </StepLayout>
   );
 }

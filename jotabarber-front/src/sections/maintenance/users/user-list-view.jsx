@@ -25,7 +25,6 @@ import { Label } from 'src/components/label';
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 import { Scrollbar } from 'src/components/scrollbar';
-import { SplashScreen } from 'src/components/loading-screen';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import {
@@ -37,6 +36,7 @@ import {
   TableEmptyRows,
   TableHeadCustom,
   TableSelectedAction,
+  TableSkeleton,
   TablePaginationCustom,
 } from 'src/components/table';
 
@@ -89,6 +89,8 @@ export function UserListView() {
   const canReset = !!filters.state.name || filters.state.status !== 'all';
 
   const notFound = (!dataFiltered.length && canReset) || !dataFiltered.length;
+
+  const isInitialLoading = loading && !dataFiltered.length;
 
   // Cargar usuarios desde la API
   const fetchUsers = useCallback(async () => {
@@ -184,7 +186,6 @@ export function UserListView() {
           sx={{ mb: { xs: 3, md: 5 } }}
         />
 
-        {loading ? <SplashScreen /> : 
         <Card>
           <Tabs
             value={filters.state.status}
@@ -251,6 +252,11 @@ export function UserListView() {
                 />
 
                 <TableBody>
+                  {isInitialLoading &&
+                    Array.from({ length: table.rowsPerPage }).map((_, index) => (
+                      <TableSkeleton key={index} />
+                    ))}
+
                   {
                     dataFiltered
                       .slice(
@@ -268,12 +274,16 @@ export function UserListView() {
                       ))
                   }
 
-                  <TableEmptyRows
-                    height={table.dense ? 56 : 56 + 20}
-                    emptyRows={emptyRows(table.page, table.rowsPerPage, dataFiltered.length)}
-                  />
+                  {!isInitialLoading && (
+                    <>
+                      <TableEmptyRows
+                        height={table.dense ? 56 : 56 + 20}
+                        emptyRows={emptyRows(table.page, table.rowsPerPage, dataFiltered.length)}
+                      />
 
-                  <TableNoData notFound={notFound} />
+                      <TableNoData notFound={notFound} />
+                    </>
+                  )}
                 </TableBody>
               </Table>
             </Scrollbar>
@@ -289,8 +299,7 @@ export function UserListView() {
             onChangeDense={table.onChangeDense}
             onRowsPerPageChange={table.onChangeRowsPerPage}
           />
-        </Card>
-        }
+          </Card>
       </DashboardContent>
       
       <ConfirmDialog

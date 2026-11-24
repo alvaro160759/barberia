@@ -7,8 +7,8 @@ import IconButton from '@mui/material/IconButton';
 import TableContainer from '@mui/material/TableContainer';
 
 import { Iconify } from 'src/components/iconify';
-import { TableNoData } from 'src/components/table';
 import { Scrollbar } from 'src/components/scrollbar';
+import { TableNoData, TableSkeleton } from 'src/components/table';
 
 import { formatAppointmentDate } from './appointments-constants';
 import { AppointmentStatusChip } from './appointment-status-chip';
@@ -23,11 +23,12 @@ interface TableState {
 interface AppointmentTableProps {
   rows: AppointmentRow[];
   table: TableState;
+  loading?: boolean;
   notFound: boolean;
   onOpenDetail: (id: number) => void;
 }
 
-export function AppointmentTable({ rows, table, notFound, onOpenDetail }: AppointmentTableProps) {
+export function AppointmentTable({ rows, table, loading, notFound, onOpenDetail }: AppointmentTableProps) {
   const pagedRows = rows.slice(table.page * table.rowsPerPage, table.page * table.rowsPerPage + table.rowsPerPage);
 
   return (
@@ -46,7 +47,9 @@ export function AppointmentTable({ rows, table, notFound, onOpenDetail }: Appoin
             </TableRow>
           </TableHead>
           <TableBody>
-            {pagedRows.map((row) => (
+            {loading && rows.length === 0
+              ? [0, 1, 2, 3, 4].map((i) => <TableSkeleton key={i} />)
+              : pagedRows.map((row) => (
               <TableRow
                 key={row.id}
                 hover

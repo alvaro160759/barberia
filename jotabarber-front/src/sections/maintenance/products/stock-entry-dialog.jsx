@@ -112,7 +112,8 @@ export function StockEntryDialog({ open, onClose, product, onSaved }) {
             label="Motivo"
             size="small"
             value={form.reason}
-            onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
+            onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value.toUpperCase() }))}
+            inputProps={{ maxLength: 255 }}
             placeholder={isPositive ? 'Ej: Compra a proveedor' : 'Ej: Merma, conteo físico'}
           />
         </Stack>

@@ -5,7 +5,7 @@ import NoSsr from '@mui/material/NoSsr';
 
 import { RouterLink } from 'src/routes/components';
 
-import { CONFIG } from 'src/config-global';
+import { useBrandImages } from 'src/hooks/use-brand-images';
 
 import { logoClasses } from './classes';
 
@@ -14,11 +14,12 @@ import { logoClasses } from './classes';
 
 export const Logo = forwardRef(
   ({ width = 200, height = 50, disableLink = false, className, href = '/', sx, isMini = false, ...other }, ref) => {
-    
+    const { logoFull, logoMini } = useBrandImages();
+
      // OR using local (public folder)
       const logo = isMini
-        ? ( <Box alt="logo mini" component="img" src={`${CONFIG.site.basePath}/logo/logo-jota.png`} width={width} height={height} sx={{ objectFit: 'contain' }} /> )
-        : ( <Box alt="logo" component="img" src={`${CONFIG.site.basePath}/logo/logo-jota-extendido.png`} width={width} height={height} /> );
+        ? ( <Box alt="logo mini" component="img" src={logoMini} width={width} height={height} sx={{ objectFit: 'contain' }} /> )
+        : ( <Box alt="logo" component="img" src={logoFull} width={width} height={height} /> );
 
     return (
       <NoSsr

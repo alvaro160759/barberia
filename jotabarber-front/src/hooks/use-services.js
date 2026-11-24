@@ -109,6 +109,7 @@ export function useServices() {
 
   return {
     services,
+    setServices,
     serviceCategories,
     loading,
     error,

@@ -1,6 +1,7 @@
 import Stack from '@mui/material/Stack';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
+import Autocomplete from '@mui/material/Autocomplete';
 
 import { paths } from 'src/routes/paths';
 
@@ -13,6 +14,8 @@ import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { TimeOffCard } from './time-off-card';
 import { WeeklyScheduleCard } from './weekly-schedule-card';
 
+const barberLabel = (barber) => `${barber.first_name ?? ''} ${barber.last_name ?? ''}`.trim();
+
 export function ScheduleManagementView() {
   const {
     branches,
@@ -23,17 +26,13 @@ export function ScheduleManagementView() {
     setSelectedBarberId,
     schedulesByWeekday,
     timeOff,
-    slotInterval,
-    SLOT_INTERVAL_OPTIONS,
     loadingBarbers,
     loadingSchedules,
     loadingTimeOff,
-    savingSettings,
     replaceSchedule,
     clearSchedule,
     createTimeOff,
     deleteTimeOff,
-    updateSlotInterval,
     barberName,
   } = useSchedules();
 
@@ -50,8 +49,9 @@ export function ScheduleManagementView() {
 
       <Stack
         direction="row"
-        justifyContent="flex-end"
-        sx={{ mb: 2 }}
+        spacing={2}
+        useFlexGap
+        sx={{ mb: 2, flexWrap: 'wrap' }}
       >
         <TextField
           select
@@ -67,21 +67,26 @@ export function ScheduleManagementView() {
             </MenuItem>
           ))}
         </TextField>
+
+        <Autocomplete
+          size="small"
+          sx={{ minWidth: 240, flexGrow: { sm: 1 }, maxWidth: { sm: 360 } }}
+          options={barbers}
+          value={barbers.find((b) => String(b.id) === String(selectedBarberId)) || null}
+          onChange={(event, value) => setSelectedBarberId(value ? String(value.id) : '')}
+          getOptionLabel={barberLabel}
+          isOptionEqualToValue={(option, value) => option.id === value?.id}
+          renderInput={(params) => <TextField {...params} label="Barbero" />}
+        />
       </Stack>
 
       <Stack spacing={3}>
         <WeeklyScheduleCard
-          barbers={barbers}
           selectedBarberId={selectedBarberId}
-          onBarberChange={setSelectedBarberId}
           schedulesByWeekday={schedulesByWeekday}
           loading={loadingBarbers || loadingSchedules}
           onReplace={replaceSchedule}
           onClear={clearSchedule}
-          slotInterval={slotInterval}
-          intervalOptions={SLOT_INTERVAL_OPTIONS}
-          savingInterval={savingSettings}
-          onSaveInterval={updateSlotInterval}
         />
 
         <TimeOffCard

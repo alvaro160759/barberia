@@ -160,7 +160,7 @@ export function CustomerNewEditForm({ currentCustomer, onSuccess }) {
               value={formData.document_number}
               onChange={handleDocumentNumberChange}
               onKeyDown={handleDocumentNumberKeyDown}
-              inputProps={{ maxLength: 8 }}
+              inputProps={{ maxLength: 30, pattern: '[0-9A-Za-z]*' }}
               InputProps={{
                 endAdornment: dniLoading ? <CircularProgress size={20} /> : null,
               }}
@@ -173,7 +173,8 @@ export function CustomerNewEditForm({ currentCustomer, onSuccess }) {
               name="full_name"
               label="Nombre"
               value={formData.full_name}
-              onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, full_name: e.target.value.toUpperCase() })}
+              inputProps={{ maxLength: 150 }}
               required
             />
           </Grid>
@@ -184,7 +185,8 @@ export function CustomerNewEditForm({ currentCustomer, onSuccess }) {
               name="phone"
               label="Teléfono"
               value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, phone: e.target.value.toUpperCase() })}
+              inputProps={{ maxLength: 30 }}
             />
           </Grid>
 
@@ -195,6 +197,7 @@ export function CustomerNewEditForm({ currentCustomer, onSuccess }) {
               label="Fecha de nacimiento"
               type="date"
               InputLabelProps={{ shrink: true }}
+              inputProps={{ max: new Date().toISOString().split('T')[0] }}
               value={formData.birth_date}
               onChange={(e) => setFormData({ ...formData, birth_date: e.target.value })}
             />
@@ -207,7 +210,8 @@ export function CustomerNewEditForm({ currentCustomer, onSuccess }) {
               multiline
               rows={3}
               value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, notes: e.target.value.toUpperCase() })}
+              inputProps={{ maxLength: 2000 }}
             />
           </Grid>
           <Grid xs={12}>

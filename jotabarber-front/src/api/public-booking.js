@@ -3,6 +3,13 @@ import axios from '../utils/axios';
 const API_BASE = '/api/public';
 
 export const publicBookingApi = {
+  getBootstrap: async (branchId, date) => {
+    const response = await axios.get(`${API_BASE}/bootstrap`, {
+      params: { branch_id: branchId, date }
+    });
+    return response.data;
+  },
+
   getBranches: async () => {
     const response = await axios.get(`${API_BASE}/branches`);
     return response.data;

@@ -17,7 +17,6 @@ export function ServiceNewEditForm({ currentService, onSuccess }) {
 
   const [formData, setFormData] = useState({
     name: currentService?.name || '',
-    code: currentService?.code || '',
     price: currentService?.price || '',
     commission_percentage: currentService?.commission_percentage || 0,
     description: currentService?.description || '',
@@ -55,16 +54,9 @@ export function ServiceNewEditForm({ currentService, onSuccess }) {
               fullWidth
               label="Nombre"
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value.toUpperCase() })}
+              inputProps={{ maxLength: 150 }}
               required
-            />
-          </Grid>
-          <Grid xs={12} md={6}>
-            <TextField
-              fullWidth
-              label="Código"
-              value={formData.code}
-              onChange={(e) => setFormData({ ...formData, code: e.target.value })}
             />
           </Grid>
           <Grid xs={12} md={6}>
@@ -74,6 +66,7 @@ export function ServiceNewEditForm({ currentService, onSuccess }) {
               type="number"
               value={formData.price}
               onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+              inputProps={{ min: 0, step: 0.01 }}
               required
             />
           </Grid>
@@ -94,7 +87,8 @@ export function ServiceNewEditForm({ currentService, onSuccess }) {
               multiline
               rows={3}
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value.toUpperCase() })}
+              inputProps={{ maxLength: 2000 }}
             />
           </Grid>
           <Grid xs={12}>

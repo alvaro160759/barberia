@@ -5,7 +5,7 @@ class Access {
     public static function branches(int $userId) {
         return DB::table('branches as b')->join('user_branches as ub','ub.branch_id','=','b.id')
             ->where('ub.user_id',$userId)->where('ub.active',true)
-            ->select('b.id','b.code','b.name','b.address','b.phone','b.active','b.timezone','b.currency')->orderBy('b.id')->get();
+            ->select('b.id','b.code','b.name','b.address','b.phone','b.active','b.timezone','b.currency','b.image','b.updated_at')->orderBy('b.id')->get();
     }
     public static function allowedBranch(int $userId,int $branch): bool {
         return self::branches($userId)->contains('id',$branch);
@@ -17,6 +17,9 @@ class Access {
     }
     public static function require(int $userId,int $branch,string $permission): void {
         abort_unless(self::permissions($userId,$branch)->contains($permission),403,'No tienes permiso para esta acción.');
+    }
+    public static function requireAny(int $userId,int $branch,array $permissions): void {
+        abort_unless(self::permissions($userId,$branch)->intersect($permissions)->isNotEmpty(),403,'No tienes permiso para esta acción.');
     }
     public static function barber(int $userId,int $branch): int {
         $id=DB::table('employees as e')->join('employee_branches as eb','eb.employee_id','=','e.id')

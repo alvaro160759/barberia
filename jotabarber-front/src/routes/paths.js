@@ -123,6 +123,7 @@ export const paths = {
       },
       permissions: `${ROOTS.DASHBOARD}/maintenance/permissions`,
       menus: `${ROOTS.DASHBOARD}/maintenance/menus`,
+      brand: `${ROOTS.DASHBOARD}/maintenance/brand`,
       branches: {
         root: `${ROOTS.DASHBOARD}/maintenance/branches`,
         new: `${ROOTS.DASHBOARD}/maintenance/branches/new`,

@@ -1,6 +1,7 @@
 import { useMemo, useEffect, useCallback } from 'react';
 
 import { useSetState } from 'src/hooks/use-set-state';
+import { prefetchNavMenu } from 'src/hooks/use-nav-menu';
 
 import axios, { endpoints } from 'src/utils/axios';
 
@@ -22,9 +23,14 @@ export function AuthProvider({ children }) {
       if (accessToken && isValidToken(accessToken)) {
         setSession(accessToken);
 
+        // El header Authorization ya está configurado por setSession;
+        // arrancar el menú en paralelo con /auth/me para evitar el waterfall.
+        prefetchNavMenu();
+
         const res = await axios.get(endpoints.auth.me);
 
-        const { user } = res.data;
+        const payload = res.data?.data ?? res.data;
+        const { user } = payload;
         setState({ user: { ...user, accessToken }, loading: false });
       } else {
         setState({ user: null, loading: false });

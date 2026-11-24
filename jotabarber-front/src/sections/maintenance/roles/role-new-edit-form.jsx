@@ -76,7 +76,7 @@ export function RoleNewEditForm({ currentRole }) {
     const { name, value } = event.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: value.toUpperCase(),
     }));
   };
 
@@ -161,6 +161,7 @@ export function RoleNewEditForm({ currentRole }) {
                   name="code"
                   value={formData.code}
                   onChange={handleChange}
+                  maxLength={60}
                   required
                   disabled={!!currentRole}
                   style={{
@@ -178,6 +179,7 @@ export function RoleNewEditForm({ currentRole }) {
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
+                  maxLength={120}
                   required
                   style={{
                     width: '100%',
@@ -194,6 +196,7 @@ export function RoleNewEditForm({ currentRole }) {
                   name="description"
                   value={formData.description}
                   onChange={handleChange}
+                  maxLength={255}
                   style={{
                     width: '100%',
                     padding: '10px',

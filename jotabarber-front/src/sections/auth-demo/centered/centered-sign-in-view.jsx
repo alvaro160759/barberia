@@ -10,15 +10,16 @@ import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import LoadingButton from '@mui/lab/LoadingButton';
 import InputAdornment from '@mui/material/InputAdornment';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import { paths } from 'src/routes/paths';
 import { useRouter } from 'src/routes/hooks';
 
 import { useBoolean } from 'src/hooks/use-boolean';
+import { useBrandImages } from 'src/hooks/use-brand-images';
 
 import axios, { endpoints } from 'src/utils/axios';
 
-import { CONFIG } from 'src/config-global';
 import { publicBookingApi } from 'src/api/public-booking';
 
 import { Iconify } from 'src/components/iconify';
@@ -51,6 +52,7 @@ export function CenteredSignInView() {
   const { checkUserSession } = useAuthContext();
   const [errorMsg, setErrorMsg] = useState('');
   const [branches, setBranches] = useState([]);
+  const [branchesLoading, setBranchesLoading] = useState(true);
 
   const defaultValues = { email: '', sucursal: '', password: '' };
 
@@ -67,6 +69,7 @@ export function CenteredSignInView() {
 
   useEffect(() => {
     const loadBranches = async () => {
+      setBranchesLoading(true);
       try {
         const response = await publicBookingApi.getBranches();
         const list = response.data || [];
@@ -76,6 +79,8 @@ export function CenteredSignInView() {
         }
       } catch (error) {
         console.error('Error fetching branches:', error);
+      } finally {
+        setBranchesLoading(false);
       }
     };
     loadBranches();
@@ -105,7 +110,9 @@ export function CenteredSignInView() {
     }
   });
 
-  const renderLogo = <AnimateAvatar sx={{ mb: 3, mx: 'auto' }} width={120} slotProps={{ avatar: { src: `${CONFIG.site.basePath}/logo/logo-jota.png` } }} />;
+  const { logoMini } = useBrandImages();
+
+  const renderLogo = <AnimateAvatar sx={{ mb: 3, mx: 'auto' }} width={120} slotProps={{ avatar: { src: logoMini } }} />;
 
   const renderHead = (
     <Stack alignItems="center" spacing={1} sx={{ mb: 5 }}>
@@ -116,27 +123,45 @@ export function CenteredSignInView() {
   const renderForm = (
     <Stack spacing={1.5}>
 
-      <Field.Select
-        name="sucursal"
-        label="Sucursal"
-        fullWidth
-        textAlign="center"
-        size=""
-        InputLabelProps={{ shrink: true }}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position="start">
-              <Iconify icon="solar:shop-bold" />
-            </InputAdornment>
-          ),
-        }}
-      >
-        {branches.map((branch) => (
-          <MenuItem key={branch.id} value={String(branch.id)}>
-            {branch.name}
-          </MenuItem>
-        ))}
-      </Field.Select>
+      {branchesLoading ? (
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="center"
+          spacing={1.5}
+          sx={{
+            minHeight: 56,
+            border: (theme) => `1px solid ${theme.palette.divider}`,
+            borderRadius: 1,
+            color: 'text.secondary',
+          }}
+        >
+          <CircularProgress size={20} />
+          <Typography variant="body2">Cargando sedes...</Typography>
+        </Stack>
+      ) : (
+        <Field.Select
+          name="sucursal"
+          label="Sucursal"
+          fullWidth
+          textAlign="center"
+          size=""
+          InputLabelProps={{ shrink: true }}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <Iconify icon="solar:shop-bold" />
+              </InputAdornment>
+            ),
+          }}
+        >
+          {branches.map((branch) => (
+            <MenuItem key={branch.id} value={String(branch.id)}>
+              {branch.name}
+            </MenuItem>
+          ))}
+        </Field.Select>
+      )}
 
 
       

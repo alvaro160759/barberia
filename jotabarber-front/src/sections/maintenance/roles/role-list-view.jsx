@@ -23,7 +23,6 @@ import { DashboardContent } from 'src/layouts/dashboard';
 import { toast } from 'src/components/snackbar';
 import { Iconify } from 'src/components/iconify';
 import { Scrollbar } from 'src/components/scrollbar';
-import { SplashScreen } from 'src/components/loading-screen';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import {
@@ -34,6 +33,7 @@ import {
   getComparator,
   TableEmptyRows,
   TableHeadCustom,
+  TableSkeleton,
   TableSelectedAction,
   TablePaginationCustom,
 } from 'src/components/table';
@@ -77,6 +77,8 @@ export function RoleListView() {
   const canReset = !!filters.state.name;
 
   const notFound = (!dataFiltered.length && canReset) || !dataFiltered.length;
+
+  const isInitialLoading = loading && !dataFiltered.length;
 
   useEffect(() => {
     const loadData = async () => {
@@ -151,10 +153,7 @@ export function RoleListView() {
           sx={{ mb: { xs: 3, md: 5 } }}
         />
 
-        {loading ? (
-          <SplashScreen />
-        ) : (
-          <Card>
+        <Card>
           <RoleTableToolbar
             filters={filters}
             onResetPage={table.onResetPage}
@@ -206,8 +205,10 @@ export function RoleListView() {
                 />
 
                 <TableBody>
-                  {loading ? (
-                    <Box sx={{ p: 3, textAlign: 'center' }}>Cargando...</Box>
+                  {isInitialLoading ? (
+                    Array.from({ length: table.rowsPerPage }).map((_, index) => (
+                      <TableSkeleton key={index} />
+                    ))
                   ) : (
                     dataFiltered
                       .slice(
@@ -226,12 +227,16 @@ export function RoleListView() {
                       ))
                   )}
 
-                  <TableEmptyRows
-                    height={table.dense ? 56 : 56 + 20}
-                    emptyRows={emptyRows(table.page, table.rowsPerPage, dataFiltered.length)}
-                  />
+                  {!isInitialLoading && (
+                    <>
+                      <TableEmptyRows
+                        height={table.dense ? 56 : 56 + 20}
+                        emptyRows={emptyRows(table.page, table.rowsPerPage, dataFiltered.length)}
+                      />
 
-                  <TableNoData notFound={notFound} />
+                      <TableNoData notFound={notFound} />
+                    </>
+                  )}
                 </TableBody>
               </Table>
             </Scrollbar>
@@ -247,7 +252,6 @@ export function RoleListView() {
             onRowsPerPageChange={table.onChangeRowsPerPage}
           />
         </Card>
-        )}
       </DashboardContent>
 
       <ConfirmDialog

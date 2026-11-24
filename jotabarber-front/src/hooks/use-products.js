@@ -118,6 +118,7 @@ export function useProducts() {
 
   return {
     products,
+    setProducts,
     productCategories,
     loading,
     error,

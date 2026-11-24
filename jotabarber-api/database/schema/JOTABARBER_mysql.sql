@@ -118,7 +118,7 @@ facturación electrónica, ventas a crédito y múltiples pagos de una liquidaci
 
 IMPORTACIÓN
 Crear base desde Workbench/phpMyAdmin: CREATE DATABASE jotabarber CHARACTER SET
-utf8mb4 COLLATE utf8mb4_0900_ai_ci; seleccionarla y ejecutar este archivo.
+utf8mb4 COLLATE utf8mb4_unicode_ci; seleccionarla y ejecutar este archivo.
 CLI: mysql -u TU_USUARIO -p jotabarber < JOTABARBER_mysql.sql
 No lanzar sobre producción con tablas existentes. Elegir SQL inicial O migraciones;
 no ejecutar ambos para crear las mismas tablas. Revisado estructuralmente; requiere
@@ -129,10 +129,10 @@ SET NAMES utf8mb4;
 -- branches
 CREATE TABLE branches (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(20) NOT NULL UNIQUE, name VARCHAR(120) NOT NULL,
-  address VARCHAR(255), phone VARCHAR(30), timezone VARCHAR(60) NOT NULL DEFAULT 'America/Lima',
+  address VARCHAR(255), phone VARCHAR(30), image VARCHAR(255) NULL, timezone VARCHAR(60) NOT NULL DEFAULT 'America/Lima',
   currency CHAR(3) NOT NULL DEFAULT 'PEN', active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NULL DEFAULT NULL, updated_at TIMESTAMP NULL DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- users
 CREATE TABLE users (
@@ -140,19 +140,19 @@ CREATE TABLE users (
   email VARCHAR(150) NULL UNIQUE, email_verified_at DATETIME NULL,
   password VARCHAR(255) NOT NULL, remember_token VARCHAR(100), active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NULL DEFAULT NULL, updated_at TIMESTAMP NULL DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- roles
 CREATE TABLE roles (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(60) NOT NULL UNIQUE, name VARCHAR(120) NOT NULL, description VARCHAR(255),
   created_at TIMESTAMP NULL DEFAULT NULL, updated_at TIMESTAMP NULL DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- permissions
 CREATE TABLE permissions (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(100) NOT NULL UNIQUE, name VARCHAR(150) NOT NULL, module VARCHAR(60) NOT NULL,
   created_at TIMESTAMP NULL DEFAULT NULL, updated_at TIMESTAMP NULL DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- role_permissions
 CREATE TABLE role_permissions (
@@ -160,7 +160,7 @@ CREATE TABLE role_permissions (
   PRIMARY KEY (role_id, permission_id),
   FOREIGN KEY (role_id) REFERENCES roles (id),
   FOREIGN KEY (permission_id) REFERENCES permissions (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- user_branches
 CREATE TABLE user_branches (
@@ -169,7 +169,7 @@ CREATE TABLE user_branches (
   PRIMARY KEY (user_id, branch_id),
   FOREIGN KEY (user_id) REFERENCES users (id),
   FOREIGN KEY (branch_id) REFERENCES branches (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- branch_user_roles
 CREATE TABLE branch_user_roles (
@@ -177,7 +177,7 @@ CREATE TABLE branch_user_roles (
   PRIMARY KEY (user_id, branch_id, role_id),
   FOREIGN KEY (user_id, branch_id) REFERENCES user_branches (user_id, branch_id),
   FOREIGN KEY (role_id) REFERENCES roles (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- menu_items
 CREATE TABLE menu_items (
@@ -187,7 +187,7 @@ CREATE TABLE menu_items (
   created_at TIMESTAMP NULL DEFAULT NULL, updated_at TIMESTAMP NULL DEFAULT NULL,
   FOREIGN KEY (parent_id) REFERENCES menu_items (id),
   FOREIGN KEY (permission_id) REFERENCES permissions (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- employees
 CREATE TABLE employees (
@@ -198,7 +198,7 @@ CREATE TABLE employees (
   created_at TIMESTAMP NULL DEFAULT NULL, updated_at TIMESTAMP NULL DEFAULT NULL,
   FOREIGN KEY (user_id) REFERENCES users (id),
   UNIQUE (document_type, document_number)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- employee_branches
 CREATE TABLE employee_branches (
@@ -207,7 +207,7 @@ CREATE TABLE employee_branches (
   PRIMARY KEY (employee_id, branch_id),
   FOREIGN KEY (employee_id) REFERENCES employees (id),
   FOREIGN KEY (branch_id) REFERENCES branches (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- customers
 CREATE TABLE customers (
@@ -217,13 +217,13 @@ CREATE TABLE customers (
   created_at TIMESTAMP NULL DEFAULT NULL, updated_at TIMESTAMP NULL DEFAULT NULL,
   UNIQUE (document_type, document_number),
   INDEX (phone)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- service_categories
 CREATE TABLE service_categories (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL UNIQUE, active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NULL DEFAULT NULL, updated_at TIMESTAMP NULL DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- services
 CREATE TABLE services (
@@ -231,7 +231,7 @@ CREATE TABLE services (
   name VARCHAR(150) NOT NULL, description TEXT, active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NULL DEFAULT NULL, updated_at TIMESTAMP NULL DEFAULT NULL,
   FOREIGN KEY (category_id) REFERENCES service_categories (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- branch_services
 CREATE TABLE branch_services (
@@ -245,7 +245,7 @@ CREATE TABLE branch_services (
   FOREIGN KEY (service_id) REFERENCES services (id),
   CHECK (price >= 0 AND duration_minutes > 0),
   CHECK (barber_percentage BETWEEN 0 AND 100 AND owner_percentage BETWEEN 0 AND 100 AND barber_percentage + owner_percentage = 100)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- barber_service_rates
 CREATE TABLE barber_service_rates (
@@ -257,7 +257,7 @@ CREATE TABLE barber_service_rates (
   FOREIGN KEY (employee_id, branch_id) REFERENCES employee_branches (employee_id, branch_id),
   FOREIGN KEY (branch_id, service_id) REFERENCES branch_services (branch_id, service_id),
   CHECK (barber_percentage BETWEEN 0 AND 100 AND owner_percentage BETWEEN 0 AND 100 AND barber_percentage + owner_percentage = 100)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- barber_schedules
 CREATE TABLE barber_schedules (
@@ -268,7 +268,7 @@ CREATE TABLE barber_schedules (
   FOREIGN KEY (employee_id, branch_id) REFERENCES employee_branches (employee_id, branch_id),
   UNIQUE (branch_id, employee_id, weekday, starts_at),
   CHECK (weekday BETWEEN 1 AND 7 AND ends_at > starts_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- barber_time_off
 CREATE TABLE barber_time_off (
@@ -278,7 +278,7 @@ CREATE TABLE barber_time_off (
   FOREIGN KEY (employee_id, branch_id) REFERENCES employee_branches (employee_id, branch_id),
   INDEX (branch_id, employee_id, starts_at),
   CHECK (ends_at > starts_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- appointments
 CREATE TABLE appointments (
@@ -295,7 +295,7 @@ CREATE TABLE appointments (
   INDEX (branch_id, barber_id, starts_at, ends_at),
   INDEX (branch_id, status, starts_at),
   CHECK (ends_at > starts_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- appointment_services
 CREATE TABLE appointment_services (
@@ -306,13 +306,13 @@ CREATE TABLE appointment_services (
   FOREIGN KEY (appointment_id, branch_id) REFERENCES appointments (id, branch_id),
   FOREIGN KEY (branch_id, service_id) REFERENCES branch_services (branch_id, service_id),
   CHECK (quoted_price >= 0 AND duration_minutes > 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- product_categories
 CREATE TABLE product_categories (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL UNIQUE, active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NULL DEFAULT NULL, updated_at TIMESTAMP NULL DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- products
 CREATE TABLE products (
@@ -322,7 +322,7 @@ CREATE TABLE products (
   active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NULL DEFAULT NULL, updated_at TIMESTAMP NULL DEFAULT NULL,
   FOREIGN KEY (category_id) REFERENCES product_categories (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- branch_products
 CREATE TABLE branch_products (
@@ -335,7 +335,7 @@ CREATE TABLE branch_products (
   FOREIGN KEY (branch_id) REFERENCES branches (id),
   FOREIGN KEY (product_id) REFERENCES products (id),
   CHECK (sale_price >= 0 AND average_cost >= 0 AND stock_qty >= 0 AND minimum_stock >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- cash_registers
 CREATE TABLE cash_registers (
@@ -344,7 +344,7 @@ CREATE TABLE cash_registers (
   UNIQUE (id, branch_id),
   UNIQUE (branch_id, name),
   FOREIGN KEY (branch_id) REFERENCES branches (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- cash_sessions
 CREATE TABLE cash_sessions (
@@ -361,7 +361,7 @@ CREATE TABLE cash_sessions (
   INDEX (branch_id, status),
   CHECK (opening_amount >= 0 AND (counted_amount IS NULL OR counted_amount >= 0)),
   CHECK (closed_at IS NULL OR closed_at >= opened_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- sales
 CREATE TABLE sales (
@@ -382,7 +382,7 @@ CREATE TABLE sales (
   FOREIGN KEY (cancelled_by) REFERENCES users (id),
   INDEX (branch_id, sold_at),
   CHECK (subtotal_amount >= 0 AND discount_amount >= 0 AND discount_amount <= subtotal_amount AND total_amount = subtotal_amount - discount_amount)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- sale_services
 CREATE TABLE sale_services (
@@ -402,7 +402,7 @@ CREATE TABLE sale_services (
   CHECK (quantity > 0 AND unit_price >= 0 AND discount_amount >= 0 AND net_amount >= 0 AND net_amount = quantity * unit_price - discount_amount),
   CHECK (barber_percentage BETWEEN 0 AND 100 AND owner_percentage BETWEEN 0 AND 100 AND barber_percentage + owner_percentage = 100),
   CHECK (barber_amount >= 0 AND owner_amount >= 0 AND barber_amount = ROUND(net_amount * barber_percentage / 100, 2) AND owner_amount + barber_amount = net_amount)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- sale_products
 CREATE TABLE sale_products (
@@ -416,13 +416,13 @@ CREATE TABLE sale_products (
   FOREIGN KEY (sale_id, branch_id) REFERENCES sales (id, branch_id),
   FOREIGN KEY (branch_id, product_id) REFERENCES branch_products (branch_id, product_id),
   CHECK (quantity > 0 AND unit_price >= 0 AND unit_cost >= 0 AND discount_amount >= 0 AND net_amount >= 0 AND net_amount = ROUND(quantity * unit_price,2) - discount_amount)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- payment_methods
 CREATE TABLE payment_methods (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(30) NOT NULL UNIQUE, name VARCHAR(80) NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NULL DEFAULT NULL, updated_at TIMESTAMP NULL DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- payments
 CREATE TABLE payments (
@@ -438,7 +438,7 @@ CREATE TABLE payments (
   FOREIGN KEY (created_by) REFERENCES users (id),
   INDEX (branch_id, paid_at),
   CHECK (amount > 0 AND tip_amount >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- inventory_movements
 CREATE TABLE inventory_movements (
@@ -456,13 +456,13 @@ CREATE TABLE inventory_movements (
   CHECK (quantity_delta <> 0 AND unit_cost >= 0),
   CHECK ((type IN ('OPENING','PURCHASE','ADJUSTMENT_IN','RETURN') AND quantity_delta > 0) OR (type IN ('SALE','CONSUMPTION','ADJUSTMENT_OUT') AND quantity_delta < 0)),
   CHECK ((type = 'SALE' AND sale_product_id IS NOT NULL) OR (type <> 'SALE' AND sale_product_id IS NULL))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- expense_categories
 CREATE TABLE expense_categories (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL UNIQUE, active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP NULL DEFAULT NULL, updated_at TIMESTAMP NULL DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- expenses
 CREATE TABLE expenses (
@@ -479,7 +479,7 @@ CREATE TABLE expenses (
   FOREIGN KEY (created_by) REFERENCES users (id),
   INDEX (branch_id, spent_at),
   CHECK (amount > 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- commission_settlements
 CREATE TABLE commission_settlements (
@@ -498,7 +498,7 @@ CREATE TABLE commission_settlements (
   INDEX (branch_id, barber_id, period_start, period_end),
   CHECK (period_end >= period_start AND amount >= 0),
   CHECK ((status = 'DRAFT' AND paid_at IS NULL) OR (status = 'PAID' AND paid_at IS NOT NULL AND payment_method_id IS NOT NULL))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- commission_settlement_items
 CREATE TABLE commission_settlement_items (
@@ -509,7 +509,7 @@ CREATE TABLE commission_settlement_items (
   FOREIGN KEY (settlement_id, branch_id, barber_id) REFERENCES commission_settlements (id, branch_id, barber_id),
   FOREIGN KEY (sale_service_id, branch_id, barber_id) REFERENCES sale_services (id, branch_id, barber_id),
   CHECK (amount >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- audit_logs
 CREATE TABLE audit_logs (
@@ -520,7 +520,7 @@ CREATE TABLE audit_logs (
   FOREIGN KEY (user_id) REFERENCES users (id),
   INDEX (entity_type, entity_id),
   INDEX (branch_id, occurred_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Catálogos iniciales. Las inserciones son para una base vacía.
 START TRANSACTION;
@@ -543,6 +543,7 @@ INSERT INTO permissions (code,name,module) VALUES
 ('customers.manage','Administrar Clientes','customers'),
 ('services.view','Consultar Servicios','services'),
 ('services.manage','Administrar Servicios','services'),
+('services.create','Crear Servicios','services'),
 ('products.view','Consultar Productos','products'),
 ('products.manage','Administrar Productos','products'),
 ('appointments.view','Consultar Citas','appointments'),
@@ -565,7 +566,7 @@ INSERT INTO permissions (code,name,module) VALUES
 ('audit.view','Consultar Auditoría','audit');
 INSERT INTO role_permissions (role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.code='admin';
 INSERT INTO role_permissions (role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.code='manager' AND p.code IN ('dashboard.view','employees.view','employees.manage','customers.view','customers.manage','services.view','services.manage','products.view','products.manage','appointments.view','appointments.manage','sales.view','sales.create','sales.cancel','inventory.view','inventory.manage','cash.view','cash.manage','expenses.view','expenses.manage','commissions.view','commissions.pay','reports.view');
-INSERT INTO role_permissions (role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.code='receptionist' AND p.code IN ('dashboard.view','employees.view','customers.view','customers.manage','services.view','products.view','appointments.view','appointments.manage','sales.view','sales.create','inventory.view','cash.view','cash.manage');
+INSERT INTO role_permissions (role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.code='receptionist' AND p.code IN ('dashboard.view','employees.view','customers.view','customers.manage','services.view','services.create','products.view','appointments.view','appointments.manage','sales.view','sales.create','inventory.view','cash.view','cash.manage');
 INSERT INTO role_permissions (role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.code='barber' AND p.code IN ('appointments.view_own','commissions.view_own');
 INSERT INTO menu_items (code,label,route,sort_order,permission_id) SELECT 'dashboard','Panel','/dashboard',10,id FROM permissions WHERE code='dashboard.view';
 INSERT INTO menu_items (code,label,route,sort_order,permission_id) SELECT 'branches','Sucursales','/branches',20,id FROM permissions WHERE code='branches.view';

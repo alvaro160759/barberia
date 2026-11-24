@@ -11,8 +11,9 @@ import { useProducts } from 'src/hooks/use-products';
 import { useEmployees } from 'src/hooks/use-employees';
 import { useCustomers } from 'src/hooks/use-customers';
 
+import axios, { endpoints } from 'src/utils/axios';
+
 import { salesApi } from 'src/actions/sales';
-import { catalogApi } from 'src/actions/catalog';
 import { employeesApi } from 'src/actions/employees';
 import { appointmentsApi } from 'src/actions/appointments';
 
@@ -31,10 +32,11 @@ export function ServiceRegistrationView() {
   const [searchParams] = useSearchParams();
   const appointmentParam = searchParams.get('appointment');
   const autoLoadedRef = useRef(false);
-  const { services, loading: servicesLoading, fetchServices } = useServices();
-  const { products, loading: productsLoading, fetchProducts } = useProducts();
-  const { employees, loading: employeesLoading, fetchEmployees } = useEmployees();
-  const { customers, fetchCustomers, createCustomer } = useCustomers();
+  const { services, loading: servicesLoading, fetchServices, setServices } = useServices();
+  const { products, loading: productsLoading, fetchProducts, setProducts } = useProducts();
+  const { employees, loading: employeesLoading, setEmployees } = useEmployees();
+  const { customers, createCustomer, setCustomers } = useCustomers();
+  const [bootstrapping, setBootstrapping] = useState(true);
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [openCashSession, setOpenCashSession] = useState(null);
   const [registering, setRegistering] = useState(false);
@@ -53,50 +55,30 @@ export function ServiceRegistrationView() {
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [methodsRes, cashRes] = await Promise.all([
-          catalogApi.getPaymentMethods({ per_page: 100 }),
-          salesApi.getCashSessions({ per_page: 100 }),
-          fetchServices(),
-          fetchProducts(),
-          fetchEmployees(),
-          fetchCustomers(),
-        ]);
-        const methodsData = methodsRes?.data?.data?.data || methodsRes?.data?.data || methodsRes?.data || [];
-        setPaymentMethods(Array.isArray(methodsData) ? methodsData : []);
-        const sessionsData = cashRes?.data?.data?.data || cashRes?.data?.data || cashRes?.data || [];
-        const sessions = Array.isArray(sessionsData) ? sessionsData : [];
-        setOpenCashSession(sessions.find((s) => s.status === 'OPEN') || null);
-      } catch (error) {
-        console.error('Error loading data:', error);
-      }
-    };
-
-    const loadAppointments = async () => {
+    const loadBootstrap = async () => {
+      setBootstrapping(true);
       setAppointmentsLoading(true);
       try {
-        const today = new Date().toISOString().split('T')[0];
-        const response = await appointmentsApi.getAppointments({
-          from: today,
-          to: today,
-          per_page: 100,
-        });
-        const data = response.data?.data?.data || response.data?.data || [];
-        const appointments = Array.isArray(data) ? data : [];
-        setConfirmedAppointments(
-          appointments.filter((appt) => ['PENDING', 'CONFIRMED'].includes(appt.status))
-        );
+        const response = await axios.get(endpoints.pos.bootstrap);
+        const data = response.data?.data || {};
+        setServices(Array.isArray(data.services) ? data.services : []);
+        setProducts(Array.isArray(data.products) ? data.products : []);
+        setEmployees(Array.isArray(data.employees) ? data.employees : []);
+        setCustomers(Array.isArray(data.customers) ? data.customers : []);
+        setPaymentMethods(Array.isArray(data.payment_methods) ? data.payment_methods : []);
+        setOpenCashSession(data.cash_session || null);
+        setConfirmedAppointments(Array.isArray(data.appointments) ? data.appointments : []);
       } catch (error) {
-        console.error('Error loading confirmed appointments:', error);
+        console.error('Error loading POS bootstrap:', error);
+        toast.error('No se pudieron cargar los datos iniciales');
       } finally {
+        setBootstrapping(false);
         setAppointmentsLoading(false);
       }
     };
 
-    loadData();
-    loadAppointments();
-  }, [fetchServices, fetchProducts, fetchEmployees, fetchCustomers]);
+    loadBootstrap();
+  }, [setServices, setProducts, setEmployees, setCustomers]);
 
   const getItemPrice = (item) => (typeof item.price === 'number' ? item.price : parseFloat(item.price) || 0);
   const getEmployeeName = (employee) =>
@@ -372,7 +354,7 @@ export function ServiceRegistrationView() {
             />
             <BarberSelectionCard
               employees={employees}
-              loading={employeesLoading}
+              loading={employeesLoading || bootstrapping}
               selectedBarber={selectedBarber}
               setSelectedBarber={setSelectedBarber}
             />
@@ -381,10 +363,10 @@ export function ServiceRegistrationView() {
         <Grid item xs={12} md={7}>
           <ServiceSelectionCard
             services={services}
-            servicesLoading={servicesLoading}
+            servicesLoading={servicesLoading || bootstrapping}
             fetchServices={fetchServices}
             products={products}
-            productsLoading={productsLoading}
+            productsLoading={productsLoading || bootstrapping}
             fetchProducts={fetchProducts}
             addedItems={addedItems}
             setAddedItems={setAddedItems}

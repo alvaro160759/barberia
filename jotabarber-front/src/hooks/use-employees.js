@@ -129,6 +129,7 @@ export function useEmployees() {
 
   return {
     employees,
+    setEmployees,
     loading,
     error,
     fetchEmployees,

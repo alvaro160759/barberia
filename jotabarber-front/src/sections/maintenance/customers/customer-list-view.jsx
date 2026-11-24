@@ -18,12 +18,12 @@ import { Iconify } from 'src/components/iconify';
 import { Label } from 'src/components/label';
 import { varAlpha } from 'src/theme/styles';
 import { Scrollbar } from 'src/components/scrollbar';
-import { SplashScreen } from 'src/components/loading-screen';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import {
   useTable,
   TableNoData,
+  TableSkeleton,
   TableHeadCustom,
   TablePaginationCustom,
 } from 'src/components/table';
@@ -62,7 +62,7 @@ export function CustomerListView() {
       await fetchCustomers();
     };
     loadData();
-  }, []);
+  }, [fetchCustomers]);
 
   useEffect(() => {
     setTableData(customers);
@@ -93,6 +93,8 @@ export function CustomerListView() {
     return matchesSearch && matchesStatus;
   });
   const notFound = !dataFiltered.length;
+
+  const isInitialLoading = loading && !dataFiltered.length;
   
   return (
     <DashboardContent>
@@ -115,10 +117,7 @@ export function CustomerListView() {
         sx={{ mb: { xs: 3, md: 5 } }}
       />
       
-      {loading ? (
-        <SplashScreen />
-      ) : (
-        <Card>
+      <Card>
           <Tabs
             value={filters.state.status}
             onChange={handleFilterStatus}
@@ -168,6 +167,11 @@ export function CustomerListView() {
                 />
 
                 <TableBody>
+                  {isInitialLoading &&
+                    Array.from({ length: table.rowsPerPage }).map((_, index) => (
+                      <TableSkeleton key={index} />
+                    ))}
+
                   {dataFiltered.slice(table.page * table.rowsPerPage, table.page * table.rowsPerPage + table.rowsPerPage).map((row, index) => (
                     <CustomerTableRow
                       key={row.id}
@@ -179,7 +183,7 @@ export function CustomerListView() {
                     />
                   ))}
 
-                  <TableNoData notFound={notFound} />
+                  {!isInitialLoading && <TableNoData notFound={notFound} />}
                 </TableBody>
               </Table>
             </TableContainer>
@@ -195,7 +199,6 @@ export function CustomerListView() {
             onRowsPerPageChange={table.onChangeRowsPerPage}
           />
         </Card>
-      )}
 
       <ConfirmDialog
         open={confirm.value}

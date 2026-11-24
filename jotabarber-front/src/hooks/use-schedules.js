@@ -18,8 +18,6 @@ export const WEEKDAYS = [
   { value: 7, label: 'Domingo' },
 ];
 
-export const SLOT_INTERVAL_OPTIONS = [30, 40, 60];
-
 function extractList(response) {
   const payload = response.data?.data ?? response.data;
   if (Array.isArray(payload)) return payload;
@@ -34,11 +32,9 @@ export function useSchedules() {
   const [selectedBarberId, setSelectedBarberId] = useState('');
   const [schedules, setSchedules] = useState([]);
   const [timeOff, setTimeOff] = useState([]);
-  const [slotInterval, setSlotInterval] = useState(60);
   const [loadingBarbers, setLoadingBarbers] = useState(false);
   const [loadingSchedules, setLoadingSchedules] = useState(false);
   const [loadingTimeOff, setLoadingTimeOff] = useState(false);
-  const [savingSettings, setSavingSettings] = useState(false);
 
   const fetchBarbers = useCallback(async () => {
     setLoadingBarbers(true);
@@ -84,22 +80,6 @@ export function useSchedules() {
     }
   }, []);
 
-  const fetchSettings = useCallback(async (employeeId) => {
-    if (!employeeId) {
-      setSlotInterval(60);
-      return;
-    }
-    try {
-      const response = await schedulesApi.getSettings(employeeId);
-      const data = response.data?.data ?? response.data;
-      const value = Number(data?.slot_interval_minutes);
-      setSlotInterval(value > 0 ? value : 60);
-    } catch (error) {
-      console.error('Error fetching schedule settings:', error);
-      setSlotInterval(60);
-    }
-  }, []);
-
   const loadBranches = useCallback(async () => {
     try {
       const response = await axios.get(endpoints.auth.branches);
@@ -109,7 +89,9 @@ export function useSchedules() {
       const saved = localStorage.getItem('jota_branch_id');
       if (saved && branchesList.some((b) => String(b.id) === saved)) {
         setSelectedBranch(saved);
-        axios.post(endpoints.auth.selectBranch, { branch_id: Number(saved) }).catch(() => {});
+        axios.post(endpoints.auth.selectBranch, { branch_id: Number(saved) })
+          .then(() => window.dispatchEvent(new Event('jota:branch-changed')))
+          .catch(() => {});
       }
     } catch (error) {
       console.error('Error fetching user branches:', error);
@@ -123,6 +105,7 @@ export function useSchedules() {
       localStorage.setItem('jota_branch_id', branchId);
       try {
         await axios.post(endpoints.auth.selectBranch, { branch_id: Number(branchId) });
+        window.dispatchEvent(new Event('jota:branch-changed'));
       } catch (error) {
         console.error('Error selecting branch:', error);
       }
@@ -130,9 +113,8 @@ export function useSchedules() {
       fetchBarbers();
       fetchSchedules();
       fetchTimeOff();
-      fetchSettings('');
     },
-    [fetchBarbers, fetchSchedules, fetchTimeOff, fetchSettings]
+    [fetchBarbers, fetchSchedules, fetchTimeOff]
   );
 
   useEffect(() => {
@@ -141,10 +123,6 @@ export function useSchedules() {
     fetchSchedules();
     fetchTimeOff();
   }, [loadBranches, fetchBarbers, fetchSchedules, fetchTimeOff]);
-
-  useEffect(() => {
-    fetchSettings(selectedBarberId);
-  }, [selectedBarberId, fetchSettings]);
 
   const barberSchedules = schedules.filter(
     (s) => String(s.employee_id) === String(selectedBarberId)
@@ -267,26 +245,6 @@ export function useSchedules() {
     [fetchTimeOff]
   );
 
-  const updateSlotInterval = useCallback(
-    async (value) => {
-      if (!selectedBarberId) return;
-      setSavingSettings(true);
-      try {
-        await schedulesApi.updateSettings({
-          employee_id: Number(selectedBarberId),
-          slot_interval_minutes: Number(value),
-        });
-        setSlotInterval(Number(value));
-        toast.success('Intervalo de disponibilidad actualizado');
-      } catch (error) {
-        toast.error(error?.message || 'Error al guardar la configuración');
-      } finally {
-        setSavingSettings(false);
-      }
-    },
-    [selectedBarberId]
-  );
-
   const barberName = useCallback(
     (id) => {
       const barber = barbers.find((b) => String(b.id) === String(id));
@@ -304,16 +262,12 @@ export function useSchedules() {
     setSelectedBarberId,
     schedulesByWeekday,
     timeOff,
-    slotInterval,
-    SLOT_INTERVAL_OPTIONS,
     loadingBarbers,
     loadingSchedules,
     loadingTimeOff,
-    savingSettings,
     refresh: () => {
       fetchSchedules();
       fetchTimeOff();
-      fetchSettings(selectedBarberId);
     },
     createSchedule,
     replaceSchedule,
@@ -321,7 +275,6 @@ export function useSchedules() {
     deleteSchedule,
     createTimeOff,
     deleteTimeOff,
-    updateSlotInterval,
     barberName,
   };
 }

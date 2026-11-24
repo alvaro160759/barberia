@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 
-import Card from '@mui/material/Card';
 import Tab from '@mui/material/Tab';
+import Card from '@mui/material/Card';
 import Tabs from '@mui/material/Tabs';
 import { Table, Button, TableBody, TableContainer } from '@mui/material';
 
@@ -12,19 +12,21 @@ import { useBoolean } from 'src/hooks/use-boolean';
 import { useServices } from 'src/hooks/use-services';
 import { useSetState } from 'src/hooks/use-set-state';
 
+import { hasPermission, hasAnyPermission } from 'src/utils/permissions';
+
+import { varAlpha } from 'src/theme/styles';
 import { DashboardContent } from 'src/layouts/dashboard';
 
-import { Iconify } from 'src/components/iconify';
 import { Label } from 'src/components/label';
-import { varAlpha } from 'src/theme/styles';
+import { Iconify } from 'src/components/iconify';
 import { Scrollbar } from 'src/components/scrollbar';
-import { SplashScreen } from 'src/components/loading-screen';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import {
   useTable,
   emptyRows,
   TableNoData,
+  TableSkeleton,
   TableEmptyRows,
   TableHeadCustom,
   TablePaginationCustom,
@@ -94,6 +96,10 @@ export function ServiceListView() {
   });
   const notFound = !dataFiltered.length;
 
+  const isInitialLoading = loading && !dataFiltered.length;
+  const canCreate = hasAnyPermission(['services.create', 'services.manage']);
+  const canManage = hasPermission('services.manage');
+
   return (
     <DashboardContent>
       <CustomBreadcrumbs
@@ -104,21 +110,20 @@ export function ServiceListView() {
           { name: 'Servicios' },
         ]}
         action={
-          <Button
-            variant="contained"
-            startIcon={<Iconify icon="mingcute:add-line" />}
-            onClick={() => router.push(paths.dashboard.maintenance.services.new)}
-          >
-            Nuevo Servicio
-          </Button>
+          canCreate ? (
+            <Button
+              variant="contained"
+              startIcon={<Iconify icon="mingcute:add-line" />}
+              onClick={() => router.push(paths.dashboard.maintenance.services.new)}
+            >
+              Nuevo Servicio
+            </Button>
+          ) : null
         }
         sx={{ mb: { xs: 3, md: 5 } }}
       />
 
-      {loading ? (
-        <SplashScreen />
-      ) : (
-        <Card>
+      <Card>
           <Tabs
             value={filters.state.status}
             onChange={handleFilterStatus}
@@ -168,6 +173,11 @@ export function ServiceListView() {
                 />
 
                 <TableBody>
+                  {isInitialLoading &&
+                    Array.from({ length: table.rowsPerPage }).map((_, index) => (
+                      <TableSkeleton key={index} />
+                    ))}
+
                   {dataFiltered
                     .slice(
                       table.page * table.rowsPerPage,
@@ -177,6 +187,7 @@ export function ServiceListView() {
                       <ServiceTableRow
                         key={row.id}
                         row={row}
+                        canManage={canManage}
                         selected={table.selected.includes(row.id)}
                         onEditRow={() => router.push(paths.dashboard.maintenance.services.edit(row.id))}
                         onSelectRow={() => table.onSelectRow(row.id)}
@@ -184,12 +195,16 @@ export function ServiceListView() {
                       />
                     ))}
 
-                  <TableEmptyRows
-                    height={table.dense ? 56 : 56 + 20}
-                    emptyRows={emptyRows(table.page, table.rowsPerPage, dataFiltered.length)}
-                  />
+                  {!isInitialLoading && (
+                    <>
+                      <TableEmptyRows
+                        height={table.dense ? 56 : 56 + 20}
+                        emptyRows={emptyRows(table.page, table.rowsPerPage, dataFiltered.length)}
+                      />
 
-                  <TableNoData notFound={notFound} />
+                      <TableNoData notFound={notFound} />
+                    </>
+                  )}
                 </TableBody>
               </Table>
             </TableContainer>
@@ -205,7 +220,6 @@ export function ServiceListView() {
               onRowsPerPageChange={table.onChangeRowsPerPage}
             />
         </Card>
-      )}
 
       <ConfirmDialog
         open={confirm.value}

@@ -28,6 +28,8 @@ import {
 
 import { salesApi } from 'src/actions/sales';
 import { appointmentsApi } from 'src/actions/appointments';
+import { hasPermission } from 'src/utils/permissions';
+import { SaleEditDialog } from './sale-edit-dialog';
 
 const TABLE_HEAD = [
   { id: 'number', label: 'Número' },
@@ -72,6 +74,12 @@ export function SalesListView() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [confirmedAppointments, setConfirmedAppointments] = useState([]);
   const [appointmentsLoading, setAppointmentsLoading] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+  const [editTarget, setEditTarget] = useState(null);
+  const canCancel = hasPermission('sales.cancel');
+  const canEdit = hasPermission('sales.edit');
 
   // Filtros
   const today = new Date().toISOString().split('T')[0];
@@ -101,12 +109,13 @@ export function SalesListView() {
       const items = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
       setSales(items);
 
-      // Calcular KPIs
-      const total = items.reduce((sum, s) => sum + Number(s.total_amount || 0), 0);
+      // Calcular KPIs (las ventas anuladas no suman)
+      const active = items.filter((s) => s.status !== 'CANCELLED');
+      const total = active.reduce((sum, s) => sum + Number(s.total_amount || 0), 0);
       setTotalSales(total);
 
       const todayStr = new Date().toISOString().split('T')[0];
-      const todayTotal = items
+      const todayTotal = active
         .filter((s) => s.sold_at && s.sold_at.startsWith(todayStr))
         .reduce((sum, s) => sum + Number(s.total_amount || 0), 0);
       setTodaySales(todayTotal);
@@ -159,6 +168,23 @@ export function SalesListView() {
     }
   };
 
+  const handleCancel = async () => {
+    if (!cancelTarget || !cancelReason.trim()) return;
+    setCancelling(true);
+    try {
+      await salesApi.cancel(cancelTarget.id, cancelReason.trim());
+      setCancelTarget(null);
+      setCancelReason('');
+      fetchSales();
+      fetchConfirmedAppointments();
+    } catch (err) {
+      console.error('Error cancelling sale:', err);
+      alert(err?.response?.data?.message || 'No se pudo anular la venta.');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   const dataFiltered = sales;
   const notFound = !dataFiltered.length;
 
@@ -200,13 +226,13 @@ export function SalesListView() {
         <Grid item xs={12} sm={6} md={3}>
           <Card sx={{ p: 3 }}>
             <Typography variant="subtitle2" color="text.secondary">Total Registros</Typography>
-            <Typography variant="h4">{sales.length}</Typography>
+            <Typography variant="h4">{sales.filter((s) => s.status !== 'CANCELLED').length}</Typography>
           </Card>
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <Card sx={{ p: 3 }}>
             <Typography variant="subtitle2" color="text.secondary">Promedio por venta</Typography>
-            <Typography variant="h4">{sales.length > 0 ? formatMoney(totalSales / sales.length) : formatMoney(0)}</Typography>
+            <Typography variant="h4">{(() => { const n = sales.filter((s) => s.status !== 'CANCELLED').length; return n > 0 ? formatMoney(totalSales / n) : formatMoney(0); })()}</Typography>
           </Card>
         </Grid>
       </Grid>
@@ -377,6 +403,23 @@ export function SalesListView() {
                           <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleViewDetail(row); }}>
                             <Iconify icon="mingcute:eye-line" />
                           </IconButton>
+                          {canEdit && row.status === 'CONFIRMED' && (
+                            <IconButton
+                              size="small"
+                              onClick={(e) => { e.stopPropagation(); setEditTarget(row); }}
+                            >
+                              <Iconify icon="mingcute:edit-2-line" />
+                            </IconButton>
+                          )}
+                          {canCancel && row.status !== 'CANCELLED' && (
+                            <IconButton
+                              size="small"
+                              color="error"
+                              onClick={(e) => { e.stopPropagation(); setCancelReason(''); setCancelTarget(row); }}
+                            >
+                              <Iconify icon="mingcute:close-circle-line" />
+                            </IconButton>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -485,6 +528,43 @@ export function SalesListView() {
           <Button onClick={detailDialog.onFalse}>Cerrar</Button>
         </DialogActions>
       </Dialog>
+
+      <Dialog open={!!cancelTarget} onClose={() => !cancelling && setCancelTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Anular venta {cancelTarget?.number ? `- ${cancelTarget.number}` : ''}</DialogTitle>
+        <DialogContent dividers>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Se revertirá el stock de los productos, los cobros registrados y la cita volverá a quedar confirmada.
+          </Typography>
+          <TextField
+            label="Motivo de anulación"
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+            fullWidth
+            required
+            multiline
+            minRows={2}
+            autoFocus
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setCancelTarget(null)} disabled={cancelling}>Cancelar</Button>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={handleCancel}
+            disabled={cancelling || !cancelReason.trim()}
+          >
+            {cancelling ? 'Anulando...' : 'Anular venta'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <SaleEditDialog
+        open={!!editTarget}
+        sale={editTarget}
+        onClose={() => setEditTarget(null)}
+        onSaved={() => { fetchSales(); fetchConfirmedAppointments(); }}
+      />
     </DashboardContent>
   );
 }

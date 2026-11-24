@@ -54,7 +54,9 @@ export function useAppointments(appliedFilters: AppointmentFilters) {
         const saved = localStorage.getItem('jota_branch_id');
         if (saved && branchesList.some((b) => String(b.id) === saved)) {
           setSelectedBranch(saved);
-          axios.post(endpoints.auth.selectBranch, { branch_id: Number(saved) }).catch(() => {});
+          axios.post(endpoints.auth.selectBranch, { branch_id: Number(saved) })
+            .then(() => window.dispatchEvent(new Event('jota:branch-changed')))
+            .catch(() => {});
         }
       } catch (error) {
         console.error('Error fetching user branches:', error);
@@ -69,6 +71,7 @@ export function useAppointments(appliedFilters: AppointmentFilters) {
     localStorage.setItem('jota_branch_id', branchId);
     try {
       await axios.post(endpoints.auth.selectBranch, { branch_id: Number(branchId) });
+      window.dispatchEvent(new Event('jota:branch-changed'));
       await fetchAppointments();
     } catch (error) {
       console.error('Error selecting branch:', error);

@@ -7,7 +7,7 @@ import IconButton from '@mui/material/IconButton';
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
 
-export function ServiceTableRow({ row, selected, onSelectRow, onEditRow, onDeleteRow }) {
+export function ServiceTableRow({ row, selected, canManage = true, onSelectRow, onEditRow, onDeleteRow }) {
   return (
     <TableRow>
       <TableCell>
@@ -32,14 +32,16 @@ export function ServiceTableRow({ row, selected, onSelectRow, onEditRow, onDelet
       </TableCell>
 
       <TableCell align="right">
-        <Stack direction="row" spacing={1} justifyContent="flex-end">
-          <IconButton onClick={onEditRow}>
-            <Iconify icon="solar:pen-bold" />
-          </IconButton>
-          <IconButton onClick={onDeleteRow} color="error">
-            <Iconify icon="solar:trash-bin-trash-bold" />
-          </IconButton>
-        </Stack>
+        {canManage && (
+          <Stack direction="row" spacing={1} justifyContent="flex-end">
+            <IconButton onClick={onEditRow}>
+              <Iconify icon="solar:pen-bold" />
+            </IconButton>
+            <IconButton onClick={onDeleteRow} color="error">
+              <Iconify icon="solar:trash-bin-trash-bold" />
+            </IconButton>
+          </Stack>
+        )}
       </TableCell>
     </TableRow>
   );

@@ -5,6 +5,8 @@ use App\Http\Controllers\{
     AccessController,
     AppointmentController,
     AuthController,
+    BootstrapController,
+    BrandController,
     BranchCatalogController,
     CashController,
     CatalogController,
@@ -27,6 +29,8 @@ Route::prefix('public')->name('public.')->group(function () {
     Route::get('services', [PublicBookingController::class, 'services'])->name('services');
     Route::get('dni/{dni}', [PublicBookingController::class, 'dni'])->name('dni');
     Route::post('appointments', [PublicBookingController::class, 'store'])->name('appointments.store');
+    Route::get('brand', [BrandController::class, 'show'])->name('brand.show');
+    Route::get('bootstrap', [PublicBookingController::class, 'bootstrap'])->name('bootstrap');
 });
 
 // Public authentication routes
@@ -121,12 +125,15 @@ Route::middleware(['auth:sanctum', 'active', 'branch'])->group(function () {
             ->name('menus.update');
     });
 
+    // POS/service registration bootstrap (single request for all catalogs)
+    Route::get('pos/bootstrap', [BootstrapController::class, 'pos'])->name('pos.bootstrap');
+
     // Catalog resources (CRUD endpoints)
     Route::prefix('catalog')->name('catalog.')->group(function () {
         $catalogResources = [
             'customers' => ['view' => 'customers.view', 'manage' => 'customers.manage'],
             'service-categories' => ['view' => 'services.view', 'manage' => 'services.manage'],
-            'services' => ['view' => 'services.view', 'manage' => 'services.manage'],
+            'services' => ['view' => 'services.view', 'manage' => 'services.manage', 'create' => 'services.create'],
             'product-categories' => ['view' => 'products.view', 'manage' => 'products.manage'],
             'products' => ['view' => 'products.view', 'manage' => 'products.manage'],
             'expense-categories' => ['view' => 'expenses.view', 'manage' => 'expenses.manage'],
@@ -146,7 +153,7 @@ Route::middleware(['auth:sanctum', 'active', 'branch'])->group(function () {
                     ->defaults('resource', $resource)
                     ->name('show');
                 Route::post('/', [CatalogController::class, 'store'])
-                    ->middleware("permission:{$permissions['manage']}")
+                    ->middleware('permission:'.($permissions['manage'].(isset($permissions['create'])?'|'.$permissions['create']:'')))
                     ->defaults('resource', $resource)
                     ->name('store');
                 Route::put('/{id}', [CatalogController::class, 'update'])
@@ -169,7 +176,6 @@ Route::middleware(['auth:sanctum', 'active', 'branch'])->group(function () {
             ->middleware('permission:employees.view')
             ->name('index');
         Route::get('/directory', [EmployeeController::class, 'directory'])
-            ->middleware('permission:users.manage')
             ->name('directory');
         Route::post('/', [EmployeeController::class, 'store'])
             ->middleware('permission:employees.manage')
@@ -235,12 +241,6 @@ Route::middleware(['auth:sanctum', 'active', 'branch'])->group(function () {
             ->middleware('permission:employees.manage')
             ->whereNumber('id')
             ->name('barber.time-off.destroy');
-        Route::get('settings', [ScheduleController::class, 'settings'])
-            ->middleware('permission:employees.view')
-            ->name('settings.index');
-        Route::put('settings', [ScheduleController::class, 'updateSettings'])
-            ->middleware('permission:employees.manage')
-            ->name('settings.update');
     });
 
     // Appointments
@@ -290,6 +290,10 @@ Route::middleware(['auth:sanctum', 'active', 'branch'])->group(function () {
         Route::post('/', [SaleController::class, 'store'])
             ->middleware('permission:sales.create')
             ->name('store');
+        Route::put('/{id}', [SaleController::class, 'update'])
+            ->middleware('permission:sales.edit')
+            ->whereNumber('id')
+            ->name('update');
         Route::post('/{id}/payments', [SaleController::class, 'payment'])
             ->middleware('permission:sales.create')
             ->whereNumber('id')
@@ -395,4 +399,12 @@ Route::middleware(['auth:sanctum', 'active', 'branch'])->group(function () {
     Route::get('audit-logs', [ReportController::class, 'audit'])
         ->middleware('permission:audit.view')
         ->name('audit-logs.index');
+
+    // Brand images (logos y fondo de login)
+    Route::post('brand/upload', [BrandController::class, 'upload'])
+        ->middleware('permission:settings.manage')
+        ->name('brand.upload');
+    Route::delete('brand/{type}', [BrandController::class, 'destroy'])
+        ->middleware('permission:settings.manage')
+        ->name('brand.destroy');
 });

@@ -105,6 +105,10 @@ class CatalogController extends Controller {
         if(!$update && $d['table']==='products' && empty($data['sku'])) {
             $data['sku'] = 'PROD-' . strtoupper(substr(str_replace(' ', '', microtime()), 0, 10)) . '-' . rand(1000, 9999);
         }
+        // Código de servicio automático al crear (el id es autoincremental)
+        if(!$update && $d['table']==='services' && empty($data['code'])) {
+            $data['code'] = 'SRV-' . strtoupper(substr(uniqid(), -8));
+        }
         
         if($d['table']==='payment_methods') {
             if(!$update && $data['code']==='CASH') Records::error('code','CASH viene creado por el seeder.');

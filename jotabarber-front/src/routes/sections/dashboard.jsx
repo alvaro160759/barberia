@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 
+import { useNavMenu } from 'src/hooks/use-nav-menu';
+
 import { CONFIG } from 'src/config-global';
 import { DashboardLayout } from 'src/layouts/dashboard';
 
@@ -74,6 +76,7 @@ const RolesCreatePage = lazy(() => import('src/pages/maintenance/roles/create'))
 const RolesEditPage = lazy(() => import('src/pages/maintenance/roles/edit'));
 const PermissionsListPage = lazy(() => import('src/pages/maintenance/permissions/index'));
 const MenusListPage = lazy(() => import('src/pages/maintenance/menus/index'));
+const BrandPage = lazy(() => import('src/pages/maintenance/brand/index'));
 const BranchesListPage = lazy(() => import('src/pages/maintenance/branches/index'));
 const BranchesCreatePage = lazy(() => import('src/pages/maintenance/branches/create'));
 const BranchesEditPage = lazy(() => import('src/pages/maintenance/branches/edit'));
@@ -101,18 +104,26 @@ const CustomersEditPage = lazy(() => import('src/pages/maintenance/customers/edi
 
 // ----------------------------------------------------------------------
 
-const layoutContent = (
-  <DashboardLayout>
-    <Suspense fallback={<LoadingScreen />}>
-      <Outlet />
-    </Suspense>
-  </DashboardLayout>
-);
+function DashboardLayoutGate() {
+  const { navData, loading } = useNavMenu();
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
+  return (
+    <DashboardLayout data={{ nav: navData }}>
+      <Suspense fallback={<LoadingScreen />}>
+        <Outlet />
+      </Suspense>
+    </DashboardLayout>
+  );
+}
 
 export const dashboardRoutes = [
   {
     path: 'dashboard',
-    element: CONFIG.auth.skip ? <>{layoutContent}</> : <AuthGuard>{layoutContent}</AuthGuard>,
+    element: CONFIG.auth.skip ? <DashboardLayoutGate /> : <AuthGuard><DashboardLayoutGate /></AuthGuard>,
     children: [
       { element: <IndexPage />, index: true },
       { path: 'ecommerce', element: <OverviewEcommercePage /> },
@@ -220,6 +231,7 @@ export const dashboardRoutes = [
           },
           { path: 'permissions', element: <PermissionsListPage /> },
           { path: 'menus', element: <MenusListPage /> },
+          { path: 'brand', element: <BrandPage /> },
           {
             path: 'branches',
             children: [

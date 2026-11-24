@@ -68,7 +68,6 @@ export const endpoints = {
   schedules: {
     barber: '/api/schedules/barber',
     timeOff: '/api/schedules/barber/time-off',
-    settings: '/api/schedules/settings',
   },
   access: {
     branches: '/api/access/branches',
@@ -94,8 +93,13 @@ export const endpoints = {
     root: '/api/sales',
     detail: (id) => `/api/sales/${id}`,
     payment: (id) => `/api/sales/${id}/payments`,
+    cancel: (id) => `/api/sales/${id}/cancel`,
+    update: (id) => `/api/sales/${id}`,
   },
   cashSessions: '/api/cash-sessions',
+  pos: {
+    bootstrap: '/api/pos/bootstrap',
+  },
   expenses: '/api/expenses',
   incomeExpenseReport: '/api/income-expense-report',
   public: {

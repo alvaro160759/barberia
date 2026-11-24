@@ -29,11 +29,16 @@ export function UploadAvatar({ sx, error, value, disabled, helperText, visibleBy
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setLoaded(false);
     if (typeof value === 'string') {
       setPreview(value);
+      setLoaded(false);
     } else if (value instanceof File) {
+      // Blob local: se renderiza al instante, no hace falta esperar onLoad
       setPreview(URL.createObjectURL(value));
+      setLoaded(true);
+    } else {
+      setPreview('');
+      setLoaded(false);
     }
   }, [value]);
 
@@ -50,6 +55,7 @@ export function UploadAvatar({ sx, error, value, disabled, helperText, visibleBy
         src={preview}
         visibleByDefault={visibleByDefault}
         onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
         sx={{ width: 1, height: 1, borderRadius: '50%', opacity: loaded ? 1 : 0 }}
       />
     </Box>

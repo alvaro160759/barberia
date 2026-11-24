@@ -27,6 +27,10 @@ export const accessApi = {
   getBranches: () => axios.get(endpoints.access.branches),
   getBranch: (id) => axios.get(`${endpoints.access.branches}/${id}`),
   createBranch: (data) => axios.post(endpoints.access.branches, data),
-  updateBranch: (id, data) => axios.put(`${endpoints.access.branches}/${id}`, data),
+  // PHP solo puebla $_FILES en POST: con imagen se envía como POST + _method=PUT
+  updateBranch: (id, data) =>
+    data instanceof FormData
+      ? axios.post(`${endpoints.access.branches}/${id}`, data)
+      : axios.put(`${endpoints.access.branches}/${id}`, data),
   deleteBranch: (id) => axios.delete(`${endpoints.access.branches}/${id}`),
 };

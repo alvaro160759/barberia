@@ -25,16 +25,4 @@ class ScheduleController extends Controller {
     public function deleteTimeOff(Request $r) {
         return DB::transaction(function()use($r){$id=(int)$r->route('id');$s=DB::table('barber_time_off')->where('id',$id)->where('branch_id',$this->branch($r))->first();abort_unless($s,404);DB::table('employees')->where('id',$s->employee_id)->lockForUpdate()->first();DB::table('barber_time_off')->where('id',$id)->delete();return Api::ok();});
     }
-    public function settings(Request $r) {
-        $d=$r->validate(['employee_id'=>'required|integer']);
-        Records::barber((int)$d['employee_id'],$this->branch($r));
-        $interval=(int)(DB::table('employees')->where('id',$d['employee_id'])->value('slot_interval_minutes') ?? 60);
-        return Api::ok(['slot_interval_minutes'=>$interval>0?$interval:60]);
-    }
-    public function updateSettings(Request $r) {
-        $d=$r->validate(['employee_id'=>'required|integer','slot_interval_minutes'=>'required|integer|in:30,40,60']);
-        Records::barber((int)$d['employee_id'],$this->branch($r),true);
-        DB::table('employees')->where('id',$d['employee_id'])->update(['slot_interval_minutes'=>$d['slot_interval_minutes'],'updated_at'=>now()]);
-        return Api::ok(['slot_interval_minutes'=>(int)$d['slot_interval_minutes']],'Configuración actualizada.');
-    }
 }

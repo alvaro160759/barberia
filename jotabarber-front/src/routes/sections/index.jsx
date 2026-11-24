@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, useRoutes } from 'react-router-dom';
 
-import ImgLogin from 'src/assets/img/fondo.png';
+import { useBrandImages } from 'src/hooks/use-brand-images';
+
 import { AuthSplitLayout } from 'src/layouts/auth-split';
 
 import { SplashScreen } from 'src/components/loading-screen';
@@ -17,6 +18,8 @@ import { componentsRoutes } from './components';
 const HomePage = lazy(() => import('src/pages/home'));
 
 export function Router() {
+  const { loginBg } = useBrandImages();
+
   return useRoutes([
     {
       path: '/',
@@ -26,7 +29,7 @@ export function Router() {
        */
       element: (
         <Suspense fallback={<SplashScreen />}>
-          <AuthSplitLayout section={{title:'', subtitle:'',imgUrl:ImgLogin}}>
+          <AuthSplitLayout section={{title:'', subtitle:'',imgUrl:loginBg}}>
             <HomePage />
           </AuthSplitLayout>
         </Suspense>

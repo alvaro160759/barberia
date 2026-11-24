@@ -7,7 +7,13 @@ class CashController extends Controller {
     public function index(Request $r) {
         $q=DB::table('cash_sessions')->where('branch_id',$this->branch($r));
         if($r->filled('status'))$q->where('status',$r->input('status'));
-        return Api::ok($q->orderByDesc('id')->paginate($this->perPage($r)));
+        $page=$q->orderByDesc('id')->paginate($this->perPage($r));
+        // Las sesiones abiertas no tienen expected_amount guardado: se calcula en vivo.
+        $page->getCollection()->transform(function($s){
+            $s->expected_display=$s->status==='OPEN'?Money::decimal(Cash::expected($s)):$s->expected_amount;
+            return $s;
+        });
+        return Api::ok($page);
     }
     public function open(Request $r) {
         $d=$r->validate(['cash_register_id'=>'required|integer','opening_amount'=>'required|regex:/^\d{1,8}(\.\d{1,2})?$/']);

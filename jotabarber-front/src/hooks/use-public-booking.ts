@@ -2,7 +2,7 @@ import dayjs from 'dayjs';
 import { z as zod } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useEffect, useCallback } from 'react';
 
 import { publicBookingApi } from 'src/api/public-booking';
 
@@ -64,6 +64,8 @@ export interface PublicBranch {
   name: string;
   address?: string;
   phone?: string;
+  image?: string | null;
+  updated_at?: string;
 }
 
 export interface PublicBarber {
@@ -72,6 +74,7 @@ export interface PublicBarber {
   last_name: string;
   photo_url?: string | null;
   avatar_url?: string | null;
+  avatar?: string | null;
   rating?: number | null;
   phone?: string;
 }
@@ -105,6 +108,8 @@ export function usePublicBooking() {
   const [loadingSchedules, setLoadingSchedules] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [appointmentData, setAppointmentData] = useState<CreatedAppointment | null>(null);
+  // Barberos precargados por sede desde el bootstrap inicial (para "hoy").
+  const barbersByBranchRef = useRef<Record<number, PublicBarber[]>>({});
 
   const methods = useForm<BookingFormValues>({
     mode: 'onChange',
@@ -132,80 +137,76 @@ export function usePublicBooking() {
   }, [selectedDate, selectedServiceIds, setValue]);
 
   useEffect(() => {
-    const fetchBranches = async () => {
+    const fetchBootstrap = async () => {
       setLoadingBranches(true);
       try {
-        const response = await publicBookingApi.getBranches();
-        setBranches(response.data || []);
+        const response = await publicBookingApi.getBootstrap();
+        const data = response.data || {};
+        setBranches(Array.isArray(data.branches) ? data.branches : []);
+        setServices(Array.isArray(data.services) ? data.services : []);
+        barbersByBranchRef.current = data.barbers_by_branch || {};
       } catch (error) {
-        console.error('Error fetching branches:', error);
+        console.error('Error fetching bootstrap:', error);
         toast.error('Error al cargar las sedes');
       } finally {
         setLoadingBranches(false);
       }
     };
-    fetchBranches();
+    fetchBootstrap();
   }, []);
 
   useEffect(() => {
-    if (selectedBranchId && activeStep >= 1) {
-      const fetchBarbers = async () => {
-        setLoadingBarbers(true);
-        try {
-          const response = await publicBookingApi.getBarbers(selectedBranchId, selectedDate);
-          setBarbers(response.data || []);
-        } catch (error) {
-          console.error('Error fetching barbers:', error);
-          toast.error('Error al cargar los barberos');
-        } finally {
-          setLoadingBarbers(false);
-        }
-      };
-      fetchBarbers();
-    }
-  }, [selectedBranchId, selectedDate, activeStep]);
-
-  useEffect(() => {
-    if (selectedBranchId) {
-      const fetchServices = async () => {
-        setLoadingServices(true);
-        try {
-          const response = await publicBookingApi.getServices(selectedBranchId);
-          setServices(response.data || []);
-        } catch (error) {
-          console.error('Error fetching services:', error);
-          toast.error('Error al cargar los servicios');
-        } finally {
-          setLoadingServices(false);
-        }
-      };
-      fetchServices();
+    if (!selectedBranchId) return;
+    const isToday = !selectedDate || dayjs(selectedDate).isSame(dayjs(), 'day');
+    const cached = barbersByBranchRef.current[Number(selectedBranchId)];
+    if (isToday && Array.isArray(cached)) {
+      // Barberos ya precargados en el bootstrap inicial — sin request extra.
+      setBarbers(cached);
       setValue('stepThree.service_ids', []);
+      return;
     }
-  }, [selectedBranchId, setValue]);
+    const fetchBarbers = async () => {
+      setLoadingBarbers(true);
+      try {
+        const response = await publicBookingApi.getBootstrap(selectedBranchId, selectedDate);
+        const data = response.data || {};
+        setBarbers(Array.isArray(data.barbers) ? data.barbers : []);
+      } catch (error) {
+        console.error('Error fetching barbers:', error);
+        toast.error('Error al cargar los barberos');
+      } finally {
+        setLoadingBarbers(false);
+      }
+    };
+    fetchBarbers();
+    setValue('stepThree.service_ids', []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedBranchId, selectedDate, setValue]);
+
+  const selectedServiceIdsKey = (selectedServiceIds || []).join(',');
 
   useEffect(() => {
-    if (selectedBranchId && selectedBarberId && selectedDate && activeStep >= 2) {
-      const fetchSchedules = async () => {
-        setLoadingSchedules(true);
-        try {
-          const response = await publicBookingApi.getSchedules(
-            selectedBranchId,
-            selectedBarberId,
-            selectedDate,
-            selectedServiceIds || []
-          );
-          setSchedules(response.data || []);
-        } catch (error) {
-          console.error('Error fetching schedules:', error);
-          toast.error('Error al cargar los horarios');
-        } finally {
-          setLoadingSchedules(false);
-        }
-      };
-      fetchSchedules();
-    }
-  }, [selectedBranchId, selectedBarberId, selectedDate, selectedServiceIds, activeStep]);
+    if (!selectedBranchId || !selectedBarberId || !selectedDate) return;
+    const fetchSchedules = async () => {
+      setLoadingSchedules(true);
+      try {
+        const response = await publicBookingApi.getSchedules(
+          selectedBranchId,
+          selectedBarberId,
+          selectedDate,
+          selectedServiceIds || []
+        );
+        setSchedules(response.data || []);
+      } catch (error) {
+        console.error('Error fetching schedules:', error);
+        toast.error('Error al cargar los horarios');
+      } finally {
+        setLoadingSchedules(false);
+      }
+    };
+    fetchSchedules();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedBranchId, selectedBarberId, selectedDate, selectedServiceIdsKey]);
 
   const handleNext = useCallback(
     async (step?: keyof BookingFormValues) => {

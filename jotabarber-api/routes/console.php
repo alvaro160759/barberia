@@ -2,7 +2,7 @@
 use App\Models\User;
 use Illuminate\Support\Facades\{Artisan,DB};
 Artisan::command('jotabarber:admin',function(){
-    $username=$this->ask('Usuario administrador');$name=$this->ask('Nombre');$password=$this->secret('Contraseña (mínimo 12 caracteres)');
+    $username=$this->ask('Usuario administrador');$name=$this->ask('Nombre');$password=$this->secret('Contraseña (mínimo 6 caracteres)');
     if(!$username || !$name || strlen((string)$password)<12){$this->error('Datos inválidos.');return 1;}
     if(User::where('username',$username)->exists()){$this->error('El usuario ya existe; no se sobrescribió.');return 1;}
     $role=DB::table('roles')->where('code','admin')->first();if(!$role){$this->error('Ejecuta db:seed primero.');return 1;}

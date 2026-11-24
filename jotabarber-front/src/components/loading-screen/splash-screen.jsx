@@ -1,13 +1,15 @@
 import Box from '@mui/material/Box';
 import Portal from '@mui/material/Portal';
 
-import { CONFIG } from 'src/config-global';
+import { useBrandImages } from 'src/hooks/use-brand-images';
 
 import { AnimateLogo1 } from 'src/components/animate';
 
 // ----------------------------------------------------------------------
 
 export function SplashScreen({ portal = true, sx, ...other }) {
+  const { logoMini } = useBrandImages();
+
   const content = (
     <Box sx={{ overflow: 'hidden' }}>
       <Box
@@ -30,7 +32,7 @@ export function SplashScreen({ portal = true, sx, ...other }) {
           logo={
             <Box
               component="img"
-              src={`${CONFIG.site.basePath}/logo/logo-jota.png`}
+              src={logoMini}
               alt="Jota Barber Logo"
               sx={{ width: 80, height: 80, objectFit: 'contain' }}
             />

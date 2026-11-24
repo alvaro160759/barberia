@@ -1,5 +1,7 @@
 import { useState, useCallback } from 'react';
 
+import axios, { endpoints } from 'src/utils/axios';
+
 import { accessApi } from 'src/actions/access';
 
 import { toast } from 'src/components/snackbar';
@@ -13,7 +15,7 @@ export function useBranches() {
     setLoading(true);
     setError(null);
     try {
-      const response = await accessApi.getBranches();
+      const response = await axios.get(endpoints.auth.branches);
       const data = response.data?.data || response.data || [];
       setBranches(Array.isArray(data) ? data : []);
       return data;

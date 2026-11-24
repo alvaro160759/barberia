@@ -13,7 +13,6 @@ import { useAppointments } from 'src/hooks/use-appointments';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 
-import { SplashScreen } from 'src/components/loading-screen';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import { useTable, TablePaginationCustom } from 'src/components/table';
 
@@ -132,8 +131,6 @@ export function AppointmentListView() {
             onOpenDetail={handleOpenDetail}
           />
         </>
-      ) : loading && rows.length === 0 ? (
-        <SplashScreen />
       ) : (
         <Card>
           <AppointmentFilters
@@ -155,6 +152,7 @@ export function AppointmentListView() {
           <AppointmentTable
             rows={rows}
             table={table}
+            loading={loading}
             notFound={notFound}
             onOpenDetail={handleOpenDetail}
           />

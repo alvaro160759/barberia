@@ -15,10 +15,10 @@ import { DashboardContent } from 'src/layouts/dashboard';
 
 import { Iconify } from 'src/components/iconify';
 import { Scrollbar } from 'src/components/scrollbar';
-import { SplashScreen } from 'src/components/loading-screen';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import {
   useTable,
+  TableSkeleton,
   TableHeadCustom,
   TablePaginationCustom,
 } from 'src/components/table';
@@ -41,6 +41,8 @@ export function PermissionListView() {
   const [tableData, setTableData] = useState([]);
 
   const dataFiltered = Array.isArray(tableData) ? tableData : [];
+
+  const isInitialLoading = loading && !dataFiltered.length;
 
   useEffect(() => {
     const loadData = async () => {
@@ -65,10 +67,7 @@ export function PermissionListView() {
         sx={{ mb: { xs: 3, md: 5 } }}
       />
 
-      {loading ? (
-        <SplashScreen />
-      ) : (
-        <Card>
+      <Card>
           <Scrollbar>
             <Table size={table.dense ? 'small' : 'medium'} sx={{ minWidth: 960 }}>
               <TableHeadCustom
@@ -80,6 +79,11 @@ export function PermissionListView() {
               />
 
               <TableBody>
+                {isInitialLoading &&
+                  Array.from({ length: table.rowsPerPage }).map((_, index) => (
+                    <TableSkeleton key={index} />
+                  ))}
+
                 {dataFiltered
                   .slice(
                     table.page * table.rowsPerPage,
@@ -120,7 +124,6 @@ export function PermissionListView() {
             onRowsPerPageChange={table.onChangeRowsPerPage}
           />
         </Card>
-      )}
     </DashboardContent>
   );
 }

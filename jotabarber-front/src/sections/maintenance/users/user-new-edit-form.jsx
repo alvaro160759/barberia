@@ -75,9 +75,10 @@ export function UserNewEditForm({ currentUser }) {
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
+    const isCredential = ['password', 'email', 'username'].includes(name);
     setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value,
+      [name]: type === 'checkbox' ? checked : isCredential ? value : value.toUpperCase(),
     }));
   };
 
@@ -141,6 +142,7 @@ export function UserNewEditForm({ currentUser }) {
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
+                  maxLength={150}
                   required
                   style={{
                     width: '100%',
@@ -157,6 +159,7 @@ export function UserNewEditForm({ currentUser }) {
                   name="username"
                   value={formData.username}
                   onChange={handleChange}
+                  maxLength={60}
                   required
                   disabled={!!currentUser}
                   style={{
@@ -175,6 +178,7 @@ export function UserNewEditForm({ currentUser }) {
                   type="email"
                   value={formData.email}
                   onChange={handleChange}
+                  maxLength={150}
                   style={{
                     width: '100%',
                     padding: '10px',
@@ -194,7 +198,8 @@ export function UserNewEditForm({ currentUser }) {
                   value={formData.password}
                   onChange={handleChange}
                   required={!currentUser}
-                  minLength={12}
+                  minLength={6}
+                  maxLength={200}
                   style={{
                     width: '100%',
                     padding: '10px',
@@ -239,7 +244,7 @@ export function UserNewEditForm({ currentUser }) {
                   >
                     {Array.isArray(branches) && branches.map((branch) => (
                       <MenuItem key={branch.id} value={branch.id}>
-                        {branch.name} ({branch.code})
+                        {branch.name}
                       </MenuItem>
                     ))}
                   </Select>

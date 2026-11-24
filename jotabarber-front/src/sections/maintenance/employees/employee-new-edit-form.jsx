@@ -81,7 +81,7 @@ export function EmployeeNewEditForm({ currentEmployee, onSuccess }) {
                   sx={{ width: 200, height: 200 }}
                   value={avatar}
                   onDrop={(accepted) => setAvatar(accepted[0])}
-                  //visibleByDefault
+                  visibleByDefault
                 />
               </Box>
               <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
@@ -112,7 +112,8 @@ export function EmployeeNewEditForm({ currentEmployee, onSuccess }) {
               fullWidth
               label="Número de Documento"
               value={formData.document_number}
-              onChange={(e) => setFormData({ ...formData, document_number: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, document_number: e.target.value.toUpperCase() })}
+              inputProps={{ maxLength: 30 }}
             />
           </Grid>
           <Grid xs={12} md={6}>
@@ -120,7 +121,8 @@ export function EmployeeNewEditForm({ currentEmployee, onSuccess }) {
               fullWidth
               label="Nombre"
               value={formData.first_name}
-              onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, first_name: e.target.value.toUpperCase() })}
+              inputProps={{ maxLength: 100 }}
               required
             />
           </Grid>
@@ -129,7 +131,8 @@ export function EmployeeNewEditForm({ currentEmployee, onSuccess }) {
               fullWidth
               label="Apellido"
               value={formData.last_name}
-              onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, last_name: e.target.value.toUpperCase() })}
+              inputProps={{ maxLength: 100 }}
               required
             />
           </Grid>
@@ -171,7 +174,8 @@ export function EmployeeNewEditForm({ currentEmployee, onSuccess }) {
               fullWidth
               label="Teléfono"
               value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, phone: e.target.value.toUpperCase() })}
+              inputProps={{ maxLength: 30 }}
             />
           </Grid>
           <Grid xs={6}>
@@ -181,6 +185,7 @@ export function EmployeeNewEditForm({ currentEmployee, onSuccess }) {
               type="email"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              inputProps={{ maxLength: 150 }}
             />
           </Grid>
           <Grid xs={12}>

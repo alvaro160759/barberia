@@ -102,8 +102,13 @@ export function useCustomers() {
     dispatch(clearCurrentCustomer());
   }, [dispatch]);
 
+  const setCustomersList = useCallback((list) => {
+    dispatch(setListaClientes(Array.isArray(list) ? list : []));
+  }, [dispatch]);
+
   return {
     customers,
+    setCustomers: setCustomersList,
     currentCustomer,
     loading,
     error,

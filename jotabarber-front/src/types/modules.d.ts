@@ -29,6 +29,7 @@ declare module 'src/components/scrollbar' {
 declare module 'src/components/table' {
   export const useTable: any;
   export const TableNoData: any;
+  export const TableSkeleton: any;
   export const TablePaginationCustom: any;
   export const TableHeadCustom: any;
   export const TableEmptyRows: any;

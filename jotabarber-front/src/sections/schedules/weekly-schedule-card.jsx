@@ -7,37 +7,24 @@ import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import Divider from '@mui/material/Divider';
-import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import CardHeader from '@mui/material/CardHeader';
 import IconButton from '@mui/material/IconButton';
 import DialogTitle from '@mui/material/DialogTitle';
-import Autocomplete from '@mui/material/Autocomplete';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
-import InputAdornment from '@mui/material/InputAdornment';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { Iconify } from 'src/components/iconify';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 
-function barberLabel(barber) {
-  return `${barber.first_name ?? ''} ${barber.last_name ?? ''}`.trim();
-}
-
 export function WeeklyScheduleCard({
-  barbers,
   selectedBarberId,
-  onBarberChange,
   schedulesByWeekday,
   loading,
   onReplace,
   onClear,
-  slotInterval,
-  intervalOptions,
-  savingInterval,
-  onSaveInterval,
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -45,8 +32,6 @@ export function WeeklyScheduleCard({
   const [startsAt, setStartsAt] = useState('09:00');
   const [endsAt, setEndsAt] = useState('18:00');
   const [saving, setSaving] = useState(false);
-  const [intervalValue, setIntervalValue] = useState(slotInterval);
-  const [intervalDirty, setIntervalDirty] = useState(false);
   const [confirmDay, setConfirmDay] = useState(null);
 
   const openDialog = (day) => {
@@ -99,13 +84,6 @@ export function WeeklyScheduleCard({
     }
   };
 
-  const currentInterval = intervalDirty ? intervalValue : slotInterval;
-
-  const handleSaveInterval = async () => {
-    await onSaveInterval(currentInterval);
-    setIntervalDirty(false);
-  };
-
   const dayLabel = schedulesByWeekday.find((d) => d.value === weekday)?.label;
 
   return (
@@ -114,60 +92,7 @@ export function WeeklyScheduleCard({
         avatar={<Iconify icon="solar:calendar-mark-bold-duotone" width={28} sx={{ color: 'primary.main' }} />}
         title="Horarios semanales"
         subheader="Turno de atención del barbero por día de la semana"
-        action={
-          <Autocomplete
-            size="small"
-            sx={{ minWidth: 220 }}
-            options={barbers}
-            value={barbers.find((b) => String(b.id) === String(selectedBarberId)) || null}
-            onChange={(event, value) => onBarberChange(value ? String(value.id) : '')}
-            getOptionLabel={barberLabel}
-            isOptionEqualToValue={(option, value) => option.id === value?.id}
-            renderInput={(params) => <TextField {...params} label="Barbero" />}
-          />
-        }
       />
-
-      {selectedBarberId && (
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1.5}
-          alignItems={{ sm: 'center' }}
-          sx={{ px: 3, pb: 2 }}
-        >
-          <Typography variant="body2" color="text.secondary" sx={{ minWidth: 190 }}>
-            Intervalo de disponibilidad
-          </Typography>
-          <TextField
-            select
-            size="small"
-            label="Cada"
-            value={currentInterval}
-            onChange={(e) => {
-              setIntervalValue(Number(e.target.value));
-              setIntervalDirty(true);
-            }}
-            sx={{ minWidth: 140 }}
-            InputProps={{
-              endAdornment: <InputAdornment position="end">min</InputAdornment>,
-            }}
-          >
-            {intervalOptions.map((option) => (
-              <MenuItem key={option} value={option}>
-                {option} min
-              </MenuItem>
-            ))}
-          </TextField>
-          <Button
-            size="small"
-            variant="outlined"
-            disabled={!intervalDirty || savingInterval || currentInterval === slotInterval}
-            onClick={handleSaveInterval}
-          >
-            Guardar intervalo
-          </Button>
-        </Stack>
-      )}
 
       {loading ? (
         <Box display="flex" justifyContent="center" py={4}>

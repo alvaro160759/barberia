@@ -24,7 +24,6 @@ import { Iconify } from 'src/components/iconify';
 import { Label } from 'src/components/label';
 import { varAlpha } from 'src/theme/styles';
 import { Scrollbar } from 'src/components/scrollbar';
-import { SplashScreen } from 'src/components/loading-screen';
 import { ConfirmDialog } from 'src/components/custom-dialog';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import {
@@ -34,6 +33,7 @@ import {
   TableNoData,
   TableEmptyRows,
   TableHeadCustom,
+  TableSkeleton,
   TableSelectedAction,
   TablePaginationCustom,
 } from 'src/components/table';
@@ -106,6 +106,8 @@ export function EmployeeListView() {
   const dataInPage = rowInPage(dataFiltered, table.page, table.rowsPerPage);
   const notFound = !dataFiltered.length;
 
+  const isInitialLoading = loading && !dataFiltered.length;
+
   return (
     <>
       <DashboardContent>
@@ -122,16 +124,13 @@ export function EmployeeListView() {
               startIcon={<Iconify icon="mingcute:add-line" />}
               onClick={() => router.push(paths.dashboard.maintenance.employees.new)}
             >
-              Nuevo Empleado
+              Nuevo
             </Button>
           }
           sx={{ mb: { xs: 3, md: 5 } }}
         />
 
-        {loading ? (
-          <SplashScreen />
-        ) : (
-          <Card>
+        <Card>
             <Tabs
               value={filters.state.status}
               onChange={handleFilterStatus}
@@ -202,6 +201,11 @@ export function EmployeeListView() {
                   />
 
                   <TableBody>
+                    {isInitialLoading &&
+                      Array.from({ length: table.rowsPerPage }).map((_, index) => (
+                        <TableSkeleton key={index} />
+                      ))}
+
                     {dataFiltered
                       .slice(
                         table.page * table.rowsPerPage,
@@ -218,12 +222,16 @@ export function EmployeeListView() {
                         />
                       ))}
 
-                    <TableEmptyRows
-                      height={table.dense ? 56 : 56 + 20}
-                      emptyRows={emptyRows(table.page, table.rowsPerPage, dataFiltered.length)}
-                    />
+                    {!isInitialLoading && (
+                      <>
+                        <TableEmptyRows
+                          height={table.dense ? 56 : 56 + 20}
+                          emptyRows={emptyRows(table.page, table.rowsPerPage, dataFiltered.length)}
+                        />
 
-                    <TableNoData notFound={notFound} />
+                        <TableNoData notFound={notFound} />
+                      </>
+                    )}
                   </TableBody>
                 </Table>
               </Scrollbar>
@@ -239,7 +247,6 @@ export function EmployeeListView() {
               onRowsPerPageChange={table.onChangeRowsPerPage}
             />
           </Card>
-        )}
       </DashboardContent>
 
       <ConfirmDialog

@@ -5,7 +5,6 @@ import Table from '@mui/material/Table';
 import TableRow from '@mui/material/TableRow';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
-import Typography from '@mui/material/Typography';
 
 import { paths } from 'src/routes/paths';
 
@@ -17,6 +16,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 import {
   useTable,
+  TableSkeleton,
   TableHeadCustom,
   TablePaginationCustom,
 } from 'src/components/table';
@@ -41,6 +41,8 @@ export function MenuListView() {
   const [loading, setLoading] = useState(false);
 
   const dataFiltered = Array.isArray(tableData) ? tableData : [];
+
+  const isInitialLoading = loading && !dataFiltered.length;
 
   const fetchMenus = useCallback(async () => {
     setLoading(true);
@@ -85,14 +87,11 @@ export function MenuListView() {
             />
 
             <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={TABLE_HEAD.length} align="center">
-                    <Typography sx={{ py: 3 }}>Cargando...</Typography>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                dataFiltered
+              {isInitialLoading
+                ? Array.from({ length: table.rowsPerPage }).map((_, index) => (
+                    <TableSkeleton key={index} />
+                  ))
+                : dataFiltered
                   .slice(
                     table.page * table.rowsPerPage,
                     table.page * table.rowsPerPage + table.rowsPerPage
@@ -110,8 +109,7 @@ export function MenuListView() {
                         {row.active ? 'Sí' : 'No'}
                       </TableCell>
                     </TableRow>
-                  ))
-              )}
+                  ))}
             </TableBody>
           </Table>
         </Scrollbar>

@@ -79,7 +79,8 @@ export function ProductNewEditForm({ currentProduct, onSuccess }) {
               fullWidth
               label="Nombre"
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value.toUpperCase() })}
+              inputProps={{ maxLength: 150 }}
               required
             />
           </Grid>
@@ -104,7 +105,8 @@ export function ProductNewEditForm({ currentProduct, onSuccess }) {
               fullWidth
               label="SKU"
               value={formData.sku}
-              onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, sku: e.target.value.toUpperCase() })}
+              inputProps={{ maxLength: 60 }}
             />
           </Grid>
           <Grid xs={12} md={6}>
@@ -142,6 +144,7 @@ export function ProductNewEditForm({ currentProduct, onSuccess }) {
               type="number"
               value={formData.cost}
               onChange={(e) => setFormData({ ...formData, cost: e.target.value })}
+              inputProps={{ min: 0, step: 0.01 }}
             />
           </Grid>
           <Grid xs={12} md={4}>
@@ -151,6 +154,7 @@ export function ProductNewEditForm({ currentProduct, onSuccess }) {
               type="number"
               value={formData.price}
               onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+              inputProps={{ min: 0, step: 0.01 }}
               required
             />
           </Grid>
@@ -161,6 +165,7 @@ export function ProductNewEditForm({ currentProduct, onSuccess }) {
               type="number"
               value={formData.stock}
               onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
+              inputProps={{ min: 0, step: 0.001 }}
             />
           </Grid>
           <Grid xs={12}>
@@ -170,7 +175,8 @@ export function ProductNewEditForm({ currentProduct, onSuccess }) {
               multiline
               rows={3}
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value.toUpperCase() })}
+              inputProps={{ maxLength: 2000 }}
             />
           </Grid>
           <Grid xs={12}>

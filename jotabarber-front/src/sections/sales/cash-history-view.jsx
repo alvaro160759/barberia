@@ -259,7 +259,7 @@ export function CashHistoryView() {
                     <TableCell>{new Date(session.opened_at).toLocaleString()}</TableCell>
                     <TableCell>{session.closed_at ? new Date(session.closed_at).toLocaleString() : '-'}</TableCell>
                     <TableCell>{formatCurrency(session.opening_amount)}</TableCell>
-                    <TableCell>{formatCurrency(session.expected_amount)}</TableCell>
+                    <TableCell>{formatCurrency(session.expected_display ?? session.expected_amount)}</TableCell>
                     <TableCell>{formatCurrency(session.counted_amount)}</TableCell>
                     <TableCell>
                       {session.difference_amount !== null ? (

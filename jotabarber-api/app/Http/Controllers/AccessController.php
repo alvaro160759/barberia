@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 use App\Models\User;
-use App\Support\{Api,Records};
+use App\Support\{Api,Images,Records};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 class AccessController extends Controller {
@@ -13,19 +13,30 @@ class AccessController extends Controller {
         return Api::ok($branch);
     }
     public function createBranch(Request $r) {
-        $d=$r->validate(['code'=>'required|string|max:20|unique:branches,code','name'=>'required|string|max:120','address'=>'nullable|string|max:255','phone'=>'nullable|string|max:30','timezone'=>'sometimes|timezone','currency'=>'sometimes|in:PEN']);
-        return DB::transaction(function()use($r,$d){$id=Records::insert('branches',$d);DB::table('user_branches')->insert(['user_id'=>$this->user($r),'branch_id'=>$id,'active'=>true,'created_at'=>now(),'updated_at'=>now()]);
+        $d=$r->validate(['code'=>'nullable|string|max:20|unique:branches,code','name'=>'required|string|max:120','address'=>'nullable|string|max:255','phone'=>'nullable|string|max:30','timezone'=>'sometimes|timezone','currency'=>'sometimes|in:PEN','image'=>'nullable|file|max:4096']);
+        $imageFile=$r->file('image');
+        if($imageFile&&!Images::isValidImage($imageFile))Records::error('image','El archivo no es una imagen válida (JPG, PNG o WebP).');
+        unset($d['image']);
+        return DB::transaction(function()use($r,$d,$imageFile){$id=Records::insert('branches',$d);
+            if(empty($d['code']))DB::table('branches')->where('id',$id)->update(['code'=>'SEDE-'.str_pad($id,4,'0',STR_PAD_LEFT)]);
+            DB::table('user_branches')->insert(['user_id'=>$this->user($r),'branch_id'=>$id,'active'=>true,'created_at'=>now(),'updated_at'=>now()]);
             // Copiar los roles del creador, no otorgar un rol más poderoso implícitamente.
             foreach(DB::table('branch_user_roles')->where('user_id',$this->user($r))->where('branch_id',$this->branch($r))->pluck('role_id') as $role)DB::table('branch_user_roles')->insert(['user_id'=>$this->user($r),'branch_id'=>$id,'role_id'=>$role]);
+            if($imageFile)DB::table('branches')->where('id',$id)->update(['image'=>Images::store($imageFile,'uploads/branches','branch_'.$id),'updated_at'=>now()]);
             return Api::ok(DB::table('branches')->where('id',$id)->first(),'Sucursal creada.',201);});
     }
     public function updateBranch(Request $r) {
         $id=(int)$r->route('id');abort_unless(\App\Support\Access::allowedBranch($this->user($r),$id),403);
         \App\Support\Access::require($this->user($r),$id,'branches.manage');
-        $d=$r->validate(['name'=>'required|string|max:120','address'=>'nullable|string|max:255','phone'=>'nullable|string|max:30','active'=>'sometimes|boolean']);
+        $d=$r->validate(['name'=>'required|string|max:120','address'=>'nullable|string|max:255','phone'=>'nullable|string|max:30','active'=>'sometimes|boolean','image'=>'nullable|file|max:4096']);
+        $imageFile=$r->file('image');
+        if($imageFile&&!Images::isValidImage($imageFile))Records::error('image','El archivo no es una imagen válida (JPG, PNG o WebP).');
+        unset($d['image']);
         // No permitir desactivar la sucursal actual del usuario
         if(isset($d['active'])&&!$d['active'] && $id===$this->branch($r))Records::error('active','No puedes desactivar tu sucursal actual.');
-        DB::table('branches')->where('id',$id)->update($d+['updated_at'=>now()]);return Api::ok(DB::table('branches')->where('id',$id)->first());
+        DB::table('branches')->where('id',$id)->update($d+['updated_at'=>now()]);
+        if($imageFile)DB::table('branches')->where('id',$id)->update(['image'=>Images::store($imageFile,'uploads/branches','branch_'.$id),'updated_at'=>now()]);
+        return Api::ok(DB::table('branches')->where('id',$id)->first());
     }
     public function deleteBranch(Request $r) {
         $id=(int)$r->route('id');abort_unless(\App\Support\Access::allowedBranch($this->user($r),$id),403);
@@ -37,7 +48,8 @@ class AccessController extends Controller {
             DB::table('branch_user_roles')->where('branch_id',$id)->delete();
             DB::table('user_branches')->where('branch_id',$id)->delete();
             DB::table('branches')->where('id',$id)->delete();
-        });return Api::ok(null,'Sucursal eliminada.');
+        });Images::delete('uploads/branches','branch_'.$id);
+        return Api::ok(null,'Sucursal eliminada.');
     }
     public function users(Request $r) {
         $global=\App\Support\Access::permissions($this->user($r),$this->branch($r))->contains('users.global');
@@ -95,7 +107,7 @@ public function showUser(Request $r) {
         return Api::ok($user);
     }
     public function createUser(Request $r) {
-        $d=$r->validate(['name'=>'required|string|max:150','username'=>'required|string|max:60|unique:users,username','email'=>'nullable|email|max:150|unique:users,email','password'=>'required|string|min:12|max:200','role_ids'=>'required|array|min:1','role_ids.*'=>'required|integer|distinct|exists:roles,id','active'=>'sometimes|boolean','branch_id'=>'sometimes|integer|exists:branches,id','branch_ids'=>'sometimes|array','branch_ids.*'=>'integer|exists:branches,id']);
+        $d=$r->validate(['name'=>'required|string|max:150','username'=>'required|string|max:60|unique:users,username','email'=>'nullable|email|max:150|unique:users,email','password'=>'required|string|min:6|max:200','role_ids'=>'required|array|min:1','role_ids.*'=>'required|integer|distinct|exists:roles,id','active'=>'sometimes|boolean','branch_id'=>'sometimes|integer|exists:branches,id','branch_ids'=>'sometimes|array','branch_ids.*'=>'integer|exists:branches,id']);
         $branch=(int)($d['branch_id']??$this->branch($r));$branchIds=$d['branch_ids']??null;unset($d['branch_id'],$d['branch_ids']);
         abort_unless(\App\Support\Access::allowedBranch($this->user($r),$branch),403);
         if($branchIds)foreach($branchIds as $bid)abort_unless(\App\Support\Access::allowedBranch($this->user($r),(int)$bid),403);
@@ -103,7 +115,7 @@ public function showUser(Request $r) {
     }
     public function updateUser(Request $r) {
         $id=(int)$r->route('id');$branch=$this->userBranch($r,$id);
-        $d=$r->validate(['name'=>'sometimes|required|string|max:150','email'=>'sometimes|nullable|email|max:150','password'=>'sometimes|nullable|string|min:12|max:200','active'=>'sometimes|boolean','role_ids'=>'sometimes|array|min:1','role_ids.*'=>'required|integer|distinct|exists:roles,id','branch_id'=>'sometimes|integer|exists:branches,id','branch_ids'=>'sometimes|array','branch_ids.*'=>'integer|exists:branches,id']);
+        $d=$r->validate(['name'=>'sometimes|required|string|max:150','email'=>'sometimes|nullable|email|max:150','password'=>'sometimes|nullable|string|min:6|max:200','active'=>'sometimes|boolean','role_ids'=>'sometimes|array|min:1','role_ids.*'=>'required|integer|distinct|exists:roles,id','branch_id'=>'sometimes|integer|exists:branches,id','branch_ids'=>'sometimes|array','branch_ids.*'=>'integer|exists:branches,id']);
         if($id===$this->user($r)&&isset($d['active'])&&!$d['active'])Records::error('active','No puedes desactivar tu propia cuenta.');
         $roles=$d['role_ids']??null;$branchIds=$d['branch_ids']??null;$target=(int)($d['branch_id']??$branch);unset($d['role_ids'],$d['branch_id'],$d['branch_ids']);
         abort_unless(\App\Support\Access::allowedBranch($this->user($r),$target),403);

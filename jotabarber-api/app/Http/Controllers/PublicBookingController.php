@@ -12,7 +12,32 @@ class PublicBookingController extends Controller
 {
     public function branches(Request $r)
     {
-        return Api::ok(DB::table('branches')->where('active', true)->select('id', 'name', 'address', 'phone')->orderBy('name')->get());
+        return Api::ok(DB::table('branches')->where('active', true)->select('id', 'name', 'address', 'phone', 'image', 'updated_at')->orderBy('name')->get());
+    }
+    // Un solo request con todo lo que necesita el wizard de reserva.
+    // branches y services son globales; barbers requiere branch_id (+date opcional).
+    public function bootstrap(Request $r)
+    {
+        $d = $r->validate([
+            'branch_id' => 'nullable|integer|exists:branches,id',
+            'date' => 'nullable|date',
+        ]);
+        $out = [
+            'branches' => DB::table('branches')->where('active', true)->select('id', 'name', 'address', 'phone', 'image', 'updated_at')->orderBy('name')->get(),
+            'services' => DB::table('services')->where('active', true)->select('id', 'name', 'price', 'duration_minutes')->orderBy('name')->get(),
+            'barbers' => [],
+            'barbers_by_branch' => [],
+        ];
+        if (!empty($d['branch_id'])) {
+            $out['barbers'] = $this->barbersQuery((int) $d['branch_id'], $d['date'] ?? null)->get();
+        } else {
+            // Precargar barberos de todas las sedes (para "hoy" en cada zona) así
+            // el wizard no necesita un request extra al elegir sede.
+            foreach ($out['branches'] as $b) {
+                $out['barbers_by_branch'][$b->id] = $this->barbersQuery((int) $b->id, null)->get();
+            }
+        }
+        return Api::ok($out);
     }
     public function barbers(Request $r)
     {
@@ -20,17 +45,20 @@ class PublicBookingController extends Controller
             'branch_id' => 'required|integer|exists:branches,id',
             'date' => 'nullable|date',
         ]);
-        $branchId = (int) $d['branch_id'];
+        return Api::ok($this->barbersQuery((int) $d['branch_id'], $d['date'] ?? null)->get());
+    }
+    private function barbersQuery(int $branchId, ?string $date)
+    {
         $zone = DB::table('branches')->where('id', $branchId)->value('timezone') ?? 'America/Lima';
         try {
-            $date = \Carbon\CarbonImmutable::parse($d['date'] ?? 'now', $zone)->setTimezone($zone);
+            $date = \Carbon\CarbonImmutable::parse($date ?? 'now', $zone)->setTimezone($zone);
         } catch (\Exception $e) {
             $date = \Carbon\CarbonImmutable::now($zone);
         }
         $dayStartUtc = $date->copy()->startOfDay()->utc();
         $dayEndUtc = $dayStartUtc->addDay();
         $weekday = $date->dayOfWeekIso;
-        return Api::ok(DB::table('employees as e')
+        return DB::table('employees as e')
             ->join('employee_branches as eb', 'eb.employee_id', '=', 'e.id')
             ->where('eb.branch_id', $branchId)
             ->where('e.job_type', 'BARBER')
@@ -54,9 +82,8 @@ class PublicBookingController extends Controller
                     ->where('bto.starts_at', '<', $dayEndUtc)
                     ->where('bto.ends_at', '>', $dayStartUtc);
             })
-            ->select('e.id', 'e.first_name', 'e.last_name', 'e.phone')
-            ->orderBy('e.first_name')
-            ->get());
+            ->select('e.id', 'e.first_name', 'e.last_name', 'e.phone', 'e.avatar')
+            ->orderBy('e.first_name');
     }
     public function services(Request $r)
     {
@@ -85,9 +112,8 @@ class PublicBookingController extends Controller
         }
         $branchId = $d['branch_id'];
         $barberId = $d['barber_id'];
-        $barberRow = DB::table('employees')->where('id', $barberId)->first(['slot_interval_minutes']);
-        $slotInterval = max(5, (int) ($barberRow->slot_interval_minutes ?? 60));
-        $durationMinutes = 30;
+        $slotInterval = 60;
+        $durationMinutes = 60;
         if (!empty($d['service_ids'])) {
             $serviceIds = array_values(array_unique(array_map('intval', $d['service_ids'])));
             $serviceRows = DB::table('services')
@@ -141,7 +167,11 @@ class PublicBookingController extends Controller
         foreach ($baseSchedules as $schedule) {
             $start = $date->setTimeFromTimeString($schedule->starts_at);
             $end = $date->setTimeFromTimeString($schedule->ends_at);
-            $current = $start;
+            // Slots siempre en hora en punto: si el turno empieza en :30, el
+            // primer slot es la siguiente hora (ej. 09:30 → 10:00).
+            $current = ($start->minute !== 0 || $start->second !== 0)
+                ? $start->startOfHour()->addHour()
+                : $start;
             while ($current->copy()->addMinutes($slotInterval)->lte($end)) {
                 if ($current->lte($now)) {
                     $current = $current->addMinutes($slotInterval);
