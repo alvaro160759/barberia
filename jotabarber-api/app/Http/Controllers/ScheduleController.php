@@ -13,7 +13,9 @@ class ScheduleController extends Controller {
             return Api::ok(['id'=>Records::insert('barber_schedules',$d+['branch_id'=>$this->branch($r),'active'=>true])],'Horario creado.',201);});
     }
     public function deleteSchedule(Request $r) {
-        return DB::transaction(function()use($r){$id=(int)$r->route('id');$s=DB::table('barber_schedules')->where('id',$id)->where('branch_id',$this->branch($r))->first();abort_unless($s,404);DB::table('employees')->where('id',$s->employee_id)->lockForUpdate()->first();DB::table('barber_schedules')->where('id',$id)->update(['active'=>false,'updated_at'=>now()]);return Api::ok();});
+        // Borrado físico: la UNIQUE (branch_id, employee_id, weekday, starts_at) no
+        // incluye `active`, así que una fila inactiva bloquearía re-crear el mismo horario.
+        return DB::transaction(function()use($r){$id=(int)$r->route('id');$s=DB::table('barber_schedules')->where('id',$id)->where('branch_id',$this->branch($r))->first();abort_unless($s,404);DB::table('employees')->where('id',$s->employee_id)->lockForUpdate()->first();DB::table('barber_schedules')->where('id',$id)->delete();return Api::ok();});
     }
     public function timeOff(Request $r) {return Api::ok(DB::table('barber_time_off')->where('branch_id',$this->branch($r))->orderByDesc('starts_at')->paginate($this->perPage($r)));}
     public function createTimeOff(Request $r) {

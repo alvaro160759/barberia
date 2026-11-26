@@ -38,7 +38,6 @@ export function ServiceRegistrationView() {
   const { customers, createCustomer, setCustomers } = useCustomers();
   const [bootstrapping, setBootstrapping] = useState(true);
   const [paymentMethods, setPaymentMethods] = useState([]);
-  const [openCashSession, setOpenCashSession] = useState(null);
   const [registering, setRegistering] = useState(false);
   const [confirmedAppointments, setConfirmedAppointments] = useState([]);
   const [appointmentsLoading, setAppointmentsLoading] = useState(false);
@@ -51,7 +50,8 @@ export function ServiceRegistrationView() {
   const [clientSearch, setClientSearch] = useState('');
   const [discountPercent, setDiscountPercent] = useState(0);
   const [discountAmount, setDiscountAmount] = useState(0);
-  const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [paymentMethod, setPaymentMethod] = useState('CASH');
+  const [saleDate, setSaleDate] = useState(new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
@@ -66,7 +66,6 @@ export function ServiceRegistrationView() {
         setEmployees(Array.isArray(data.employees) ? data.employees : []);
         setCustomers(Array.isArray(data.customers) ? data.customers : []);
         setPaymentMethods(Array.isArray(data.payment_methods) ? data.payment_methods : []);
-        setOpenCashSession(data.cash_session || null);
         setConfirmedAppointments(Array.isArray(data.appointments) ? data.appointments : []);
       } catch (error) {
         console.error('Error loading POS bootstrap:', error);
@@ -79,6 +78,18 @@ export function ServiceRegistrationView() {
 
     loadBootstrap();
   }, [setServices, setProducts, setEmployees, setCustomers]);
+
+  // Si el método por defecto no existe en el catálogo, usar el primero disponible
+  useEffect(() => {
+    const opts = paymentMethods.filter((m) => {
+      const code = (m.code || '').toUpperCase();
+      const name = (m.name || '').toUpperCase();
+      return code === 'CASH' || code === 'YAPE' || name.includes('EFECTIVO') || name.includes('YAPE');
+    });
+    if (opts.length > 0 && !opts.some((m) => (m.code || '').toUpperCase() === paymentMethod)) {
+      setPaymentMethod((opts[0].code || '').toUpperCase());
+    }
+  }, [paymentMethods, paymentMethod]);
 
   const getItemPrice = (item) => (typeof item.price === 'number' ? item.price : parseFloat(item.price) || 0);
   const getEmployeeName = (employee) =>
@@ -230,6 +241,7 @@ export function ServiceRegistrationView() {
       customer_id: customerId,
       appointment_id: selectedAppointment ? Number(selectedAppointment.id) : null,
       notes: notes || null,
+      sold_at: saleDate || null,
       services: serviceLines,
       products: productLines,
     };
@@ -250,11 +262,6 @@ export function ServiceRegistrationView() {
       toast.error('No se encontró el método de pago seleccionado');
       return;
     }
-    if (paymentMethodRow.code === 'CASH' && !openCashSession?.id) {
-      toast.error('No hay una caja de efectivo abierta. Ábrela antes de cobrar en efectivo.');
-      return;
-    }
-
     setRegistering(true);
     try {
       const payload = await buildSalePayload();
@@ -269,7 +276,7 @@ export function ServiceRegistrationView() {
       await salesApi.registerPayment(saleId, {
         operation_key: crypto.randomUUID(),
         payment_method_id: paymentMethodRow.id,
-        cash_session_id: paymentMethodRow.code === 'CASH' ? openCashSession?.id ?? null : null,
+        paid_at: saleDate || null,
         amount: Number(sale.total_amount ?? 0).toFixed(2),
       });
 
@@ -379,6 +386,11 @@ export function ServiceRegistrationView() {
             onRegisterService={handleRegisterService}
             onCancel={handleCancel}
             registering={registering}
+            paymentMethods={paymentMethods}
+            paymentMethod={paymentMethod}
+            setPaymentMethod={setPaymentMethod}
+            saleDate={saleDate}
+            setSaleDate={setSaleDate}
           />
         </Grid>
       </Grid>

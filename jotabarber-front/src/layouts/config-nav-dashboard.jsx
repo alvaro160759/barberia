@@ -104,11 +104,6 @@ export const navData = [
     subheader: 'Gestión',
     items: [
       {
-        title: 'Gestión de Caja',
-        path: paths.dashboard.sales.cashHistory,
-        icon: ICONS.caja,
-      },
-      {
         title: 'Gestión de servicios',
         path: paths.dashboard.sales.root,
         icon: ICONS.servicio,

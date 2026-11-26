@@ -21,6 +21,8 @@ export function StepLoadingSkeleton() {
 
 interface StepLayoutProps {
   title: ReactNode;
+  step?: number;
+  totalSteps?: number;
   icon?: string;
   loading?: boolean;
   empty?: boolean;
@@ -31,6 +33,8 @@ interface StepLayoutProps {
 
 export function StepLayout({
   title,
+  step,
+  totalSteps = 5,
   icon,
   loading = false,
   empty = false,
@@ -39,10 +43,42 @@ export function StepLayout({
   children,
 }: StepLayoutProps) {
   return (
-    <Box>
-      <Box display="flex" alignItems="center" sx={{ mb: 2 }}>
-        {icon && <Iconify icon={icon} width={22} sx={{ mr: 1, color: 'text.secondary' }} />}
-        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+      {step && (
+        <Typography
+          variant="caption"
+          sx={{
+            display: 'block',
+            mb: 0.5,
+            fontWeight: 700,
+            letterSpacing: 1,
+            color: '#CA8A04',
+            textTransform: 'uppercase',
+          }}
+        >
+          Paso {step} de {totalSteps}
+        </Typography>
+      )}
+      <Box display="flex" alignItems="center" sx={{ mb: 2.5 }}>
+        {icon && (
+          <Box
+            sx={{
+              width: 42,
+              height: 42,
+              mr: 1.5,
+              borderRadius: 1.5,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              color: '#CA8A04',
+              bgcolor: 'rgba(250, 204, 21, 0.15)',
+            }}
+          >
+            <Iconify icon={icon} width={22} />
+          </Box>
+        )}
+        <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: -0.3 }}>
           {title}
         </Typography>
       </Box>

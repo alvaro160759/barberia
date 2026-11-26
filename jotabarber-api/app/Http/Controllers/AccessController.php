@@ -158,7 +158,13 @@ public function showUser(Request $r) {
                     foreach($roles as $role)DB::table('branch_user_roles')->insert(['user_id'=>$id,'branch_id'=>$branch,'role_id'=>$role]);
                 }
             }
-            if(isset($d['password'])||isset($d['active'])&&!$d['active'])$u->tokens()->delete();
+            if(isset($d['password'])||isset($d['active'])&&!$d['active']){
+                // Revoca las demás sesiones, pero conserva el token actual para no desloguear al que edita.
+                $currentTokenId=$r->user()->currentAccessToken()?->id;
+                $tokens=$u->tokens();
+                if($currentTokenId)$tokens->where('id','!=',$currentTokenId);
+                $tokens->delete();
+            }
             return $u;
         });
         return Api::ok($u);

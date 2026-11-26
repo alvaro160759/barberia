@@ -123,7 +123,6 @@ class PublicBookingController extends Controller
             if ($serviceRows->count() !== count($serviceIds)) {
                 return Api::error('Hay un servicio no disponible.', 422);
             }
-            $durationMinutes = max(1, (int) $serviceRows->sum('duration_minutes'));
         }
         $dayStartUtc = $date->utc();
         $dayEndUtc = $date->addDay()->utc();

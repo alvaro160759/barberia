@@ -32,15 +32,13 @@ class ReportController extends Controller {
     }
     public function byBarber(Request $r) {
         [$from,$end,$zone,$branches]=$this->range($r);
+        // Comisiones: listar todas las sedes (los barberos pueden atender en cualquier sede)
+        $branches=DB::table('branches')->pluck('id')->all();
         $d=$r->validate(['barber_id'=>'nullable|integer|min:1','service_id'=>'nullable|integer|min:1','branch_id'=>'nullable|integer|min:1']);
         // Convertir a enteros por si vienen como strings
         if(isset($d['barber_id']))$d['barber_id']=(int)$d['barber_id'];
         if(isset($d['service_id']))$d['service_id']=(int)$d['service_id'];
         if(isset($d['branch_id']))$d['branch_id']=(int)$d['branch_id'];
-        if(!empty($d['branch_id'])){
-            Access::require($this->user($r),$this->branch($r),'reports.global');
-            $branches=[(int)$d['branch_id']];
-        }
         $base=DB::table('sale_services as ss')->join('sales as s','s.id','=','ss.sale_id')->join('employees as e','e.id','=','ss.barber_id')
             ->join('services as svc','svc.id','=','ss.service_id')
             ->whereIn('s.branch_id',$branches)->where('s.status','CONFIRMED')->where('s.sold_at','>=',$from)->where('s.sold_at','<',$end);
@@ -71,9 +69,9 @@ class ReportController extends Controller {
         $details=null;
         if(!empty($d['barber_id'])){
             $details=DB::table('sale_services as ss')->join('sales as s','s.id','=','ss.sale_id')->leftJoin('customers as c','c.id','=','s.customer_id')
-                ->join('services as svc','svc.id','=','ss.service_id')
+                ->join('services as svc','svc.id','=','ss.service_id')->leftJoin('branches as bn','bn.id','=','s.branch_id')
                 ->whereIn('s.branch_id',$branches)->where('s.status','CONFIRMED')->where('s.sold_at','>=',$from)->where('s.sold_at','<',$end)->where('ss.barber_id',$d['barber_id'])
-                ->select('s.sold_at','c.first_name as customer_first_name','c.last_name as customer_last_name','svc.name as service_name','ss.unit_price as price','ss.quantity','ss.barber_percentage','ss.barber_amount')
+                ->select('s.sold_at','c.first_name as customer_first_name','c.last_name as customer_last_name','svc.name as service_name','ss.unit_price as price','ss.quantity','ss.barber_percentage','ss.barber_amount','bn.name as branch_name')
                 ->orderBy('s.sold_at')->get();
         }
         return Api::ok(['summary'=>['services_count'=>(int)$totalServices,'clients_count'=>(int)$totalClients,'total_sales'=>(string)$totalSales,'total_commissions'=>(string)$totalCommissions,'total_paid'=>(string)$totalPaid,'total_pending'=>(string)$totalPending],'by_barber'=>$byBarber,'by_service_type'=>$byServiceType,'details'=>$details]);

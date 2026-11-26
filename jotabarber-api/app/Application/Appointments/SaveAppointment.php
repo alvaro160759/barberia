@@ -21,6 +21,7 @@ class SaveAppointment {
                 if(!$s)Records::error('service_ids','Hay un servicio no disponible.');
                 $duration+=(int)$s->duration_minutes;$services[]=$s;
             }
+            $duration=60;
             $start=CarbonImmutable::parse($d['starts_at'])->utc();$end=$start->addMinutes($duration);
             if($start->isPast())Records::error('starts_at','La cita debe comenzar en el futuro.');
             $zone=DB::table('branches')->where('id',$branch)->value('timezone');$localStart=$start->setTimezone($zone);$localEnd=$end->setTimezone($zone);

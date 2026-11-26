@@ -91,7 +91,6 @@ const ServicesCreatePage = lazy(() => import('src/pages/maintenance/services/cre
 const ServicesEditPage = lazy(() => import('src/pages/maintenance/services/edit'));
 const SalesListPage = lazy(() => import('src/pages/sales/index'));
 const ServiceRegistrationPage = lazy(() => import('src/pages/sales/service-registration'));
-const CashHistoryPage = lazy(() => import('src/pages/sales/cash-history'));
 const ExpensesPage = lazy(() => import('src/pages/sales/expenses'));
 const CommissionReportPage = lazy(() => import('src/pages/reports/commission'));
 const IncomeExpenseReportPage = lazy(() => import('src/pages/reports/income-expense-report'));
@@ -279,7 +278,6 @@ export const dashboardRoutes = [
         children: [
           { element: <SalesListPage />, index: true },
           { path: 'service-registration', element: <ServiceRegistrationPage /> },
-          { path: 'cash-history', element: <CashHistoryPage /> },
           { path: 'expenses', element: <ExpensesPage /> },
         ],
       },

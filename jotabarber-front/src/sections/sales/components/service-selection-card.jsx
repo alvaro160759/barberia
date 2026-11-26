@@ -28,6 +28,11 @@ export function ServiceSelectionCard({
   onRegisterService,
   onCancel,
   registering,
+  paymentMethods = [],
+  paymentMethod = 'CASH',
+  setPaymentMethod,
+  saleDate,
+  setSaleDate,
 }) {
   const [itemTab, setItemTab] = useState('services');
   const isProductTab = itemTab === 'products';
@@ -88,6 +93,12 @@ export function ServiceSelectionCard({
   const calculatedDiscount = subtotal * (discountPercentValue / 100);
   const finalDiscount = Math.max(calculatedDiscount, discountAmountValue);
   const total = subtotal - finalDiscount;
+
+  const paymentOptions = paymentMethods.filter((m) => {
+    const code = (m.code || '').toUpperCase();
+    const name = (m.name || '').toUpperCase();
+    return code === 'CASH' || code === 'YAPE' || name.includes('EFECTIVO') || name.includes('YAPE');
+  });
 
   return (
     <>
@@ -216,7 +227,48 @@ export function ServiceSelectionCard({
       )}
     </Card>
 
-    <Stack direction="row" spacing={2} justifyContent="flex-end" >
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="space-between" alignItems={{ sm: 'center' }}>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: 'wrap' }}>
+        <TextField
+          type="date"
+          size="small"
+          label="Fecha"
+          value={saleDate || ''}
+          onChange={(e) => setSaleDate?.(e.target.value)}
+          InputLabelProps={{ shrink: true }}
+          inputProps={{ max: new Date().toISOString().split('T')[0] }}
+          sx={{ width: { xs: '100%', sm: 160 } }}
+        />
+        {paymentOptions.length === 0 && (
+          <Typography variant="caption" color="warning.main">Sin métodos de pago configurados</Typography>
+        )}
+        {paymentOptions.map((m) => {
+          const code = (m.code || '').toUpperCase();
+          const isYape = code === 'YAPE' || (m.name || '').toUpperCase().includes('YAPE');
+          const selected = code === paymentMethod;
+          return (
+            <Button
+              key={m.id}
+              size="small"
+              variant={selected ? 'contained' : 'outlined'}
+              onClick={() => setPaymentMethod?.(code)}
+              sx={{
+                textTransform: 'none',
+                minWidth: 90,
+                ...(isYape && {
+                  bgcolor: selected ? '#8e24aa' : 'transparent',
+                  color: selected ? '#fff' : '#8e24aa',
+                  borderColor: '#8e24aa',
+                  '&:hover': { bgcolor: selected ? '#7b1fa2' : '#ede9fe', borderColor: '#8e24aa' },
+                }),
+              }}
+            >
+              {m.name}
+            </Button>
+          );
+        })}
+      </Stack>
+      <Stack direction="row" spacing={2}>
           <Button 
             variant="outlined" 
             size="small" 
@@ -233,6 +285,7 @@ export function ServiceSelectionCard({
             {registering ? 'Registrando...' : 'Registrar servicio'}
           </Button>
         </Stack>
+    </Stack>
     </>
   );
 }

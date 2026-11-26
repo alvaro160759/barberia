@@ -11,7 +11,7 @@ import IconButton from '@mui/material/IconButton';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
-import { Autocomplete, Skeleton, TextField } from '@mui/material';
+import { Autocomplete, MenuItem, Skeleton, TextField } from '@mui/material';
 
 import axios, { endpoints } from 'src/utils/axios';
 import { salesApi } from 'src/actions/sales';
@@ -42,6 +42,8 @@ export function SaleEditDialog({ open, sale, onClose, onSaved }) {
   const [serviceRows, setServiceRows] = useState([]);
   const [productRows, setProductRows] = useState([]);
   const [notes, setNotes] = useState('');
+  const [paymentMethodId, setPaymentMethodId] = useState(null);
+  const [paymentMethods, setPaymentMethods] = useState([]);
 
   const services = useMemo(() => catalog?.services || [], [catalog]);
   const products = useMemo(() => catalog?.products || [], [catalog]);
@@ -61,7 +63,9 @@ export function SaleEditDialog({ open, sale, onClose, onSaved }) {
         const d = saleRes?.data?.data || saleRes?.data || null;
         const b = bootRes?.data?.data || bootRes?.data || {};
         setDetail(d);
-        setCatalog({ services: b.services || [], products: b.products || [], employees: b.employees || [] });
+        setCatalog({ services: b.services || [], products: b.products || [], employees: b.employees || [], paymentMethods: b.payment_methods || [] });
+        setPaymentMethods(b.payment_methods || []);
+        setPaymentMethodId(d?.payments?.[0]?.payment_method_id ?? null);
         setServiceRows((d?.services || []).map((s) => ({
           service_id: s.service_id,
           barber_id: s.barber_id,
@@ -106,6 +110,7 @@ export function SaleEditDialog({ open, sale, onClose, onSaved }) {
     try {
       await salesApi.update(sale.id, {
         notes: notes || null,
+        payment_method_id: paymentMethodId || null,
         services: serviceRows
           .filter((r) => r.service_id && r.barber_id)
           .map((r) => ({
@@ -277,6 +282,22 @@ export function SaleEditDialog({ open, sale, onClose, onSaved }) {
                 )}
               </Stack>
             </Box>
+
+            {(detail?.payments || []).length > 0 && paymentMethods.length > 0 && (
+              <TextField
+                select
+                size="small"
+                label="Método de pago"
+                value={paymentMethodId ?? ''}
+                onChange={(e) => setPaymentMethodId(e.target.value ? Number(e.target.value) : null)}
+                fullWidth
+                helperText={(detail.payments || []).length > 1 ? 'Se aplicará a todos los pagos de la venta' : undefined}
+              >
+                {paymentMethods.map((m) => (
+                  <MenuItem key={m.id} value={m.id}>{m.name}</MenuItem>
+                ))}
+              </TextField>
+            )}
 
             <TextField
               label="Notas"

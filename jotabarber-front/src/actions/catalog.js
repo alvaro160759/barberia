@@ -39,8 +39,6 @@ export const catalogApi = {
   // Métodos de pago
   getPaymentMethods: (params) => axios.get(endpoints.catalog.paymentMethods, { params }),
 
-  // Cajas registradoras
-  getCashRegisters: (params) => axios.get('/api/catalog/cash-registers', { params }),
   // Categorías de egresos
   getExpenseCategories: (params) => axios.get('/api/catalog/expense-categories', { params }),
 

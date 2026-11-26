@@ -26,11 +26,19 @@ export function SelectableCard({
         cursor: disabled ? 'not-allowed' : 'pointer',
         height: 1,
         opacity: disabled ? 0.45 : 1,
-        border: (theme: any) => `1px solid ${selected ? theme.vars.palette.primary.main : theme.vars.palette.divider}`,
+        borderRadius: 2,
+        border: (theme: any) => `1px solid ${selected ? '#EAB308' : theme.vars.palette.divider}`,
         borderWidth: selected ? 2 : 1,
-        bgcolor: selected ? 'primary.lighter' : disabled ? 'action.hover' : 'background.paper',
-        transition: 'all 0.2s',
-        '&:hover': disabled ? {} : { borderColor: 'primary.main' },
+        bgcolor: selected ? 'rgba(250, 204, 21, 0.12)' : disabled ? 'action.hover' : 'background.paper',
+        boxShadow: selected ? 3 : 'none',
+        transition: 'all 0.2s ease',
+        '&:hover': disabled
+          ? {}
+          : {
+              borderColor: '#EAB308',
+              boxShadow: 3,
+              transform: 'translateY(-1px)',
+            },
       }}
     >
       <CardContent

@@ -27,9 +27,9 @@ class BootstrapController extends Controller {
                 ->orderByDesc('products.id')->limit(500)->get();
         } else $out['products']=[];
 
-        // Directorio de empleados de la sucursal (datos mínimos, igual que /employees/directory)
+        // Directorio de todos los empleados activos (incluye barberos de otras sedes de apoyo)
         $out['employees']=DB::table('employees as e')
-            ->whereExists(function($q)use($branch){$q->select(DB::raw(1))->from('employee_branches as eb')->whereColumn('eb.employee_id','=','e.id')->where('eb.branch_id',$branch)->where('eb.active',true);})
+            ->where('e.active',true)
             ->select('e.id','e.first_name','e.last_name','e.job_type','e.active','e.avatar')
             ->orderBy('e.first_name')->limit(200)->get();
 
@@ -37,10 +37,7 @@ class BootstrapController extends Controller {
             ?DB::table('customers')->orderByDesc('id')->limit(500)->get()
             :[];
 
-        if($can('cash.view')){
-            $out['payment_methods']=DB::table('payment_methods')->orderByDesc('id')->limit(100)->get();
-            $out['cash_session']=DB::table('cash_sessions')->where('branch_id',$branch)->where('status','OPEN')->orderByDesc('id')->first();
-        } else {$out['payment_methods']=[];$out['cash_session']=null;}
+        $out['payment_methods']=DB::table('payment_methods')->orderByDesc('id')->limit(100)->get();
 
         $out['appointments']=$this->todayAppointments($r,$branch,$can('appointments.view'),$can('appointments.view_own'));
 

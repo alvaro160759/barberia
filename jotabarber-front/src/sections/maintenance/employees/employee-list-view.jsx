@@ -40,6 +40,7 @@ import {
 
 import { EmployeeTableRow } from './employee-table-row';
 import { EmployeeTableToolbar } from './employee-table-toolbar';
+import { hasPermission, hasAnyPermission } from 'src/utils/permissions';
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'Todos' },
@@ -107,6 +108,8 @@ export function EmployeeListView() {
   const notFound = !dataFiltered.length;
 
   const isInitialLoading = loading && !dataFiltered.length;
+  const canCreate = hasAnyPermission(['employees.manage', 'employees.create']);
+  const canManage = hasPermission('employees.manage');
 
   return (
     <>
@@ -119,13 +122,15 @@ export function EmployeeListView() {
             { name: 'Colaboradores' },
           ]}
           action={
-            <Button
-              variant="contained"
-              startIcon={<Iconify icon="mingcute:add-line" />}
-              onClick={() => router.push(paths.dashboard.maintenance.employees.new)}
-            >
-              Nuevo
-            </Button>
+            canCreate ? (
+              <Button
+                variant="contained"
+                startIcon={<Iconify icon="mingcute:add-line" />}
+                onClick={() => router.push(paths.dashboard.maintenance.employees.new)}
+              >
+                Nuevo
+              </Button>
+            ) : null
           }
           sx={{ mb: { xs: 3, md: 5 } }}
         />
@@ -219,6 +224,7 @@ export function EmployeeListView() {
                           onEditRow={() => router.push(paths.dashboard.maintenance.employees.edit(row.id))}
                           onSelectRow={() => table.onSelectRow(row.id)}
                           onDeleteRow={() => handleDeleteRow(row.id)}
+                          canManage={canManage}
                         />
                       ))}
 

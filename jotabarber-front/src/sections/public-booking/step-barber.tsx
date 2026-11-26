@@ -32,6 +32,7 @@ export function BarberStep({ barbers, loading }: BarberStepProps) {
 
   return (
     <StepLayout
+      step={2}
       title="Selecciona el barbero"
       icon="solar:user-bold-duotone"
       loading={loading}
@@ -41,12 +42,14 @@ export function BarberStep({ barbers, loading }: BarberStepProps) {
     >
       <Box
         sx={{
-          display: 'flex',
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          pr: 0.5,
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, 1fr)',
           gap: 2,
-          overflowX: 'auto',
-          pb: 1,
-          '&::-webkit-scrollbar': { height: 6 },
-          '&::-webkit-scrollbar-thumb': { bgcolor: 'grey.300', borderRadius: 3 },
+          alignContent: 'start',
         }}
       >
         {barbers.map((barber) => {
@@ -63,24 +66,23 @@ export function BarberStep({ barbers, loading }: BarberStepProps) {
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                border: selected ? 2 : 1,
-                borderColor: selected ? 'primary.main' : 'grey.300',
-                bgcolor: selected ? 'primary.lighter' : 'background.paper',
-                boxShadow: selected ? 3 : 0,
                 borderRadius: 2,
-                width: 160,
-                flexShrink: 0,
+                border: selected ? 2 : 1,
+                borderColor: selected ? '#EAB308' : 'divider',
+                bgcolor: selected ? 'rgba(250, 204, 21, 0.12)' : 'background.paper',
+                boxShadow: selected ? 3 : 'none',
                 transition: 'all 0.2s ease',
                 '&:hover': {
-                  borderColor: selected ? 'primary.main' : 'primary.light',
-                  boxShadow: 2,
+                  borderColor: selected ? '#EAB308' : '#EAB308',
+                  boxShadow: 3,
+                  transform: 'translateY(-2px)',
                 },
               }}
             >
               {selected && (
                 <Iconify
                   icon="solar:check-circle-bold"
-                  sx={{ position: 'absolute', top: 8, right: 8, color: 'primary.main', fontSize: 20 }}
+                  sx={{ position: 'absolute', top: 8, right: 8, color: '#EAB308', fontSize: 20 }}
                 />
               )}
               <Avatar
@@ -89,10 +91,12 @@ export function BarberStep({ barbers, loading }: BarberStepProps) {
                   mb: 1,
                   width: 72,
                   height: 72,
-                  bgcolor: selected ? 'primary.main' : 'grey.300',
-                  color: selected ? 'white' : 'grey.700',
+                  bgcolor: selected ? '#111111' : 'grey.200',
+                  color: selected ? '#FACC15' : 'grey.700',
                   fontWeight: 700,
                   fontSize: 24,
+                  border: selected ? '3px solid' : '3px solid transparent',
+                  borderColor: '#FACC15',
                 }}
               >
                 {getInitials(barber)}

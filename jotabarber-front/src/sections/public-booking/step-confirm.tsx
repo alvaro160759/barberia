@@ -2,11 +2,14 @@ import type { PublicBarber, PublicBranch, PublicService, BookingFormValues } fro
 
 import { useFormContext } from 'react-hook-form';
 import { useRef, useState, useEffect } from 'react';
+import dayjs from 'dayjs';
+import 'dayjs/locale/es';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Typography from '@mui/material/Typography';
 import CardContent from '@mui/material/CardContent';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import { publicBookingApi } from 'src/api/public-booking';
 
@@ -69,11 +72,25 @@ export function ConfirmStep({ branch, barber, date, time, services = [] }: Confi
   const selectedServices = services.filter((service) =>
     selectedIds.includes(Number(service.id))
   );
-  const totalDuration = selectedServices.reduce((sum, service) => sum + Number(service.duration_minutes), 0);
-  const totalPrice = selectedServices.reduce((sum, service) => sum + Number(service.price), 0);
+  const formattedDate = date ? dayjs(date).locale('es').format('ddd DD/MM/YYYY') : date;
 
   return (
     <Box>
+      <Box>
+        <Typography
+          variant="caption"
+          sx={{
+            display: 'block',
+            mb: 0.5,
+            fontWeight: 700,
+            letterSpacing: 1,
+            color: '#CA8A04',
+            textTransform: 'uppercase',
+          }}
+        >
+          Paso 5 de 5
+        </Typography>
+      </Box>
       <Box display="flex" alignItems="center" sx={{ mb: 2 }}>
         <Iconify icon="solar:clipboard-check-bold-duotone" width={22} sx={{ mr: 1, color: 'text.secondary' }} />
         <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
@@ -81,37 +98,79 @@ export function ConfirmStep({ branch, barber, date, time, services = [] }: Confi
         </Typography>
       </Box>
 
-      <Card sx={{ mb: 3 }}>
+      <Card sx={{ mb: 3, borderRadius: 2 }}>
         <CardContent>
-          <Typography variant="body2" color="text.secondary">
-            <strong>Sede:</strong> {branch?.name}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            <strong>Barbero:</strong> {barber?.first_name} {barber?.last_name}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            <strong>Fecha:</strong> {date}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            <strong>Horario:</strong> {time}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            <strong>Servicios:</strong>
-          </Typography>
-          {selectedServices.map((service) => (
-            <Typography key={service.id} variant="body2" color="text.secondary" sx={{ pl: 2 }}>
-              • {service.name} — S/ {service.price} — {service.duration_minutes} min
-            </Typography>
+          {[
+            { icon: 'solar:buildings-2-bold-duotone', label: 'Sede', value: branch?.name },
+            { icon: 'solar:user-bold-duotone', label: 'Barbero', value: barber ? `${barber.first_name} ${barber.last_name}` : null },
+            { icon: 'solar:calendar-mark-bold-duotone', label: 'Fecha', value: formattedDate },
+            { icon: 'solar:clock-circle-bold-duotone', label: 'Horario', value: time },
+          ].map((row) => (
+            <Box key={row.label} display="flex" alignItems="flex-start" sx={{ mb: 1.5 }}>
+              <Box
+                sx={{
+                  width: 32,
+                  height: 32,
+                  mr: 1.5,
+                  borderRadius: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  color: '#CA8A04',
+                  bgcolor: 'rgba(250, 204, 21, 0.15)',
+                }}
+              >
+                <Iconify icon={row.icon} width={18} />
+              </Box>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary" display="block" sx={{ lineHeight: 1.2 }}>
+                  {row.label}
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {row.value}
+                </Typography>
+              </Box>
+            </Box>
           ))}
-          <Typography variant="body2" sx={{ mt: 1 }}>
-            <strong>Total estimado:</strong> S/ {totalPrice.toFixed(2)} ({totalDuration} min)
-          </Typography>
+
+          <Box sx={{ mt: 2, pt: 2, borderTop: (theme: any) => `dashed 1px ${theme.vars.palette.divider}` }}>
+            <Box display="flex" alignItems="center" sx={{ mb: 1 }}>
+              <Iconify icon="solar:scissors-bold-duotone" width={18} sx={{ mr: 1, color: '#CA8A04' }} />
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                Servicios
+              </Typography>
+            </Box>
+            {selectedServices.map((service) => (
+              <Typography key={service.id} variant="body2" color="text.secondary" sx={{ pl: 3.5 }}>
+                • {service.name}
+              </Typography>
+            ))}
+            <Typography variant="body2" color="text.secondary" sx={{ pl: 3.5, mt: 0.5 }}>
+              <strong>Duración aproximada:</strong> 60 min
+            </Typography>
+          </Box>
         </CardContent>
       </Card>
 
-      <Box display="flex" alignItems="center" sx={{ mt: 3, mb: 2 }}>
-        <Iconify icon="solar:user-id-bold-duotone" width={20} sx={{ mr: 1, color: 'text.secondary' }} />
-        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+      <Box display="flex" alignItems="center" sx={{ mt: 3, mb: 2.5 }}>
+        <Box
+          sx={{
+            width: 42,
+            height: 42,
+            mr: 1.5,
+            borderRadius: 1.5,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            color: '#CA8A04',
+            bgcolor: 'rgba(250, 204, 21, 0.15)',
+          }}
+        >
+          <Iconify icon="solar:user-id-bold-duotone" width={22} />
+        </Box>
+        <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: -0.3 }}>
           Tus datos
         </Typography>
       </Box>
@@ -120,6 +179,15 @@ export function ConfirmStep({ branch, barber, date, time, services = [] }: Confi
         <Typography variant="caption" color="error" sx={{ mb: 1.5, display: 'block' }}>
           {customerError}
         </Typography>
+      )}
+
+      {searchingDni && (
+        <Box display="flex" alignItems="center" sx={{ mb: 2 }}>
+          <CircularProgress size={16} sx={{ mr: 1 }} />
+          <Typography variant="body2" color="text.secondary">
+            Cargando datos, espera un momento...
+          </Typography>
+        </Box>
       )}
 
       <Field.Text

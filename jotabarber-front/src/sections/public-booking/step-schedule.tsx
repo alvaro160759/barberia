@@ -40,10 +40,10 @@ export function ScheduleStep({ schedules, services = [], loading }: ScheduleStep
   const selectedServices = services.filter((service) =>
     selectedServiceIds.includes(Number(service.id))
   );
-  const totalDuration = selectedServices.reduce((sum, service) => sum + Number(service.duration_minutes), 0);
 
   return (
     <StepLayout
+      step={4}
       title="Selecciona fecha y horario"
       icon="solar:clock-circle-bold-duotone"
       error={errors.stepFour?.date?.message || errors.stepFour?.time?.message}
@@ -61,9 +61,8 @@ export function ScheduleStep({ schedules, services = [], loading }: ScheduleStep
           ))}
           <Chip
             size="small"
-            color="primary"
-            variant="outlined"
-            label={`Total: ${totalDuration} min`}
+            label="Total: 60 min"
+            sx={{ bgcolor: '#FACC15', color: '#111111', fontWeight: 700 }}
           />
         </Stack>
       )}
@@ -96,7 +95,7 @@ export function ScheduleStep({ schedules, services = [], loading }: ScheduleStep
               >
                 <Typography
                   variant="caption"
-                  sx={{ fontWeight: 600, color: selected ? 'primary.main' : 'text.secondary', lineHeight: 1.4 }}
+                  sx={{ fontWeight: 600, color: selected ? '#EAB308' : 'text.secondary', lineHeight: 1.4 }}
                 >
                   {index === 0 ? 'Hoy' : WEEKDAYS_SHORT[date.day()]}
                 </Typography>
@@ -105,7 +104,7 @@ export function ScheduleStep({ schedules, services = [], loading }: ScheduleStep
                 </Typography>
                 <Typography
                   variant="caption"
-                  sx={{ color: selected ? 'primary.main' : 'text.secondary', lineHeight: 1.4 }}
+                  sx={{ color: selected ? '#EAB308' : 'text.secondary', lineHeight: 1.4 }}
                 >
                   {MONTHS_SHORT[date.month()]}
                 </Typography>
@@ -117,7 +116,7 @@ export function ScheduleStep({ schedules, services = [], loading }: ScheduleStep
 
       {selectedDate && !loading && (
         <>
-          <Typography variant="subtitle2" gutterBottom sx={{ mb: 1.5 }}>
+          <Typography variant="subtitle2" gutterBottom sx={{ mb: 1.5, fontWeight: 700 }}>
             Horarios disponibles
           </Typography>
 
@@ -152,7 +151,7 @@ export function ScheduleStep({ schedules, services = [], loading }: ScheduleStep
                       </Typography>
                       <Typography
                         variant="caption"
-                        color={selected ? 'primary.main' : schedule.available ? 'text.secondary' : 'text.disabled'}
+                        color={selected ? '#EAB308' : schedule.available ? 'text.secondary' : 'text.disabled'}
                       >
                         {selected ? 'Seleccionado' : schedule.available ? 'Disponible' : 'Ocupado'}
                       </Typography>

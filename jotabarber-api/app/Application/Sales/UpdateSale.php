@@ -15,7 +15,7 @@ class UpdateSale {
             elseif(!empty($d['customer_id']))Records::active('customers',(int)$d['customer_id']);
             $barbers=array_unique(array_column($services,'barber_id'));sort($barbers);
             DB::table('employees')->whereIn('id',$barbers)->orderBy('id')->lockForUpdate()->get();
-            foreach($barbers as $b)Records::barber((int)$b,$branch);
+            foreach($barbers as $b)Records::barber((int)$b,$branch,false,true);
             $paid=Money::cents((string)DB::table('payments')->where('sale_id',$id)->sum('amount'));
             $serviceRows=[];$productRows=[];$subtotal=0;$discounts=0;
             foreach($services as $line){
@@ -57,6 +57,10 @@ class UpdateSale {
                 Records::insert('inventory_movements',['branch_id'=>$branch,'product_id'=>$row['product_id'],'sale_product_id'=>$lineId,'type'=>'SALE','quantity_delta'=>-$row['quantity'],'unit_cost'=>$row['unit_cost'],'occurred_at'=>now(),'created_by'=>$user,'operation_key'=>(string)Str::uuid(),'request_hash'=>null]);
             }
             DB::table('sales')->where('id',$id)->update(['customer_id'=>$d['customer_id']??null,'subtotal_amount'=>Money::decimal($subtotal),'discount_amount'=>Money::decimal($discounts),'total_amount'=>Money::decimal($total),'notes'=>$d['notes']??null,'updated_at'=>now()]);
+            if(isset($d['payment_method_id'])){
+                Records::active('payment_methods',(int)$d['payment_method_id']);
+                DB::table('payments')->where('sale_id',$id)->update(['payment_method_id'=>(int)$d['payment_method_id'],'updated_at'=>now()]);
+            }
             Audit::log($branch,$user,'UPDATE','sales',$id,['old_total'=>(string)$s->total_amount,'new_total'=>Money::decimal($total)]);return DB::table('sales')->where('id',$id)->first();
         },3);
     }

@@ -8,10 +8,10 @@ class Records {
         if(!$row) throw ValidationException::withMessages([$table=>'Registro inexistente o inactivo.']);
         return $row;
     }
-    public static function barber(int $id,int $branch,bool $lock=false): object {
+    public static function barber(int $id,int $branch,bool $lock=false,bool $anyBranch=false): object {
         $q=DB::table('employees')->where('id',$id)->where('job_type','BARBER')->where('active',true);
         $barber=($lock?$q->lockForUpdate():$q)->first();
-        if(!$barber || !DB::table('employee_branches')->where('employee_id',$id)->where('branch_id',$branch)->where('active',true)->exists())
+        if(!$barber || (!$anyBranch && !DB::table('employee_branches')->where('employee_id',$id)->where('branch_id',$branch)->where('active',true)->exists()))
             throw ValidationException::withMessages(['barber_id'=>'Barbero no disponible en la sucursal.']);
         return $barber;
     }

@@ -11,7 +11,6 @@ import { toast } from 'src/components/snackbar';
 
 import { expensesApi } from 'src/actions/expenses';
 import { catalogApi } from 'src/actions/catalog';
-import { salesApi } from 'src/actions/sales';
 import { useBranches } from 'src/hooks/use-branches';
 import { SplashScreen } from 'src/components/loading-screen';
 
@@ -22,7 +21,7 @@ export function ExpensesView() {
   const [loading, setLoading] = useState(true);
   const [categories, setCategories] = useState([]);
   const [paymentMethods, setPaymentMethods] = useState([]);
-  const [cashSessions, setCashSessions] = useState([]);
+
 
   // Filtros
   const today = new Date().toISOString().split('T')[0];
@@ -47,7 +46,6 @@ export function ExpensesView() {
     description: '',
     amount: '',
     payment_method_id: '',
-    cash_session_id: '',
     reference: '',
   });
 
@@ -59,11 +57,10 @@ export function ExpensesView() {
       if (filterToDate) params.to = filterToDate;
       if (filterBranch?.id) params.branch_id = filterBranch.id;
 
-      const [expensesRes, categoriesRes, methodsRes, sessionsRes] = await Promise.all([
+      const [expensesRes, categoriesRes, methodsRes] = await Promise.all([
         expensesApi.getAll(params),
         catalogApi.getExpenseCategories({ active: true, per_page: 100 }),
         catalogApi.getPaymentMethods({ active: true, per_page: 100 }),
-        salesApi.getCashSessions({ status: 'OPEN', per_page: 1 }),
       ]);
 
       const expensesData = expensesRes?.data?.data?.data || expensesRes?.data?.data || expensesRes?.data || [];
@@ -86,8 +83,6 @@ export function ExpensesView() {
       const methodsData = methodsRes?.data?.data?.data || methodsRes?.data?.data || methodsRes?.data || [];
       setPaymentMethods(Array.isArray(methodsData) ? methodsData : []);
 
-      const sessionsData = sessionsRes?.data?.data?.data || sessionsRes?.data?.data || sessionsRes?.data || [];
-      setCashSessions(Array.isArray(sessionsData) ? sessionsData : []);
     } catch (error) {
       console.error('Error loading data:', error);
     } finally {
@@ -107,7 +102,6 @@ export function ExpensesView() {
       description: '',
       amount: '',
       payment_method_id: '',
-      cash_session_id: '',
       reference: '',
     });
     setOpenModal(true);
@@ -139,16 +133,12 @@ export function ExpensesView() {
 
     setActionLoading(true);
     try {
-      const selectedMethod = paymentMethods.find((m) => m.id === parseInt(formData.payment_method_id, 10));
-      const isCash = selectedMethod?.code === 'CASH';
-
       const payload = {
         operation_key: crypto.randomUUID(),
         category_id: parseInt(formData.category_id, 10),
         description: formData.description,
         amount: parseFloat(formData.amount).toFixed(2),
         payment_method_id: parseInt(formData.payment_method_id, 10),
-        cash_session_id: isCash && formData.cash_session_id ? parseInt(formData.cash_session_id, 10) : null,
         reference: formData.reference || null,
       };
 
@@ -361,23 +351,6 @@ export function ExpensesView() {
                 </MenuItem>
               ))}
             </TextField>
-
-            {paymentMethods.find((m) => m.id === parseInt(formData.payment_method_id, 10))?.code === 'CASH' && (
-              <TextField
-                select
-                label="Sesión de Caja"
-                value={formData.cash_session_id}
-                onChange={handleInputChange('cash_session_id')}
-                fullWidth
-              >
-                <MenuItem value="">Sin sesión de caja</MenuItem>
-                {cashSessions.map((session) => (
-                  <MenuItem key={session.id} value={session.id}>
-                    Sesión #{session.id} - {new Date(session.opened_at).toLocaleString()}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
 
             <TextField
               label="Referencia (opcional)"

@@ -111,6 +111,7 @@ export function CommissionReportView() {
           onBarberChange={(value) => setBarberId(value)}
           onServiceChange={(value) => setServiceId(value)}
           onBranchChange={(value) => setBranchId(value)}
+          showBranchFilter={false}
           onFilter={fetchReport}
           dateRangeLabel={dateRangeLabel}
           onClear={() => {

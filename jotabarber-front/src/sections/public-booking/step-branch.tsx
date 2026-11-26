@@ -8,7 +8,6 @@ import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 
 import { CONFIG } from 'src/config-global';
-import { varAlpha } from 'src/theme/styles';
 import { Iconify } from 'src/components/iconify';
 
 import { StepLayout } from './step-layout';
@@ -32,6 +31,7 @@ export function BranchStep({ branches, loading }: BranchStepProps) {
 
   return (
     <StepLayout
+      step={1}
       title="Selecciona la sede"
       icon="solar:buildings-2-bold-duotone"
       loading={loading}
@@ -39,12 +39,12 @@ export function BranchStep({ branches, loading }: BranchStepProps) {
       emptyMessage="No hay sedes disponibles en este momento. Inténtalo más tarde."
       error={errors.stepOne?.branch_id?.message}
     >
-      <Grid container spacing={2.5}>
+      <Grid container spacing={2}>
         {branches.map((branch) => {
           const selected = Number(selectedId) === Number(branch.id);
           const imageSrc = getImageSrc(branch);
           return (
-            <Grid item xs={12} key={branch.id}>
+            <Grid item xs={12} sm={6} key={branch.id}>
               <SelectableCard
                 selected={selected}
                 onClick={() => setValue('stepOne.branch_id', Number(branch.id), { shouldValidate: true })}
@@ -54,13 +54,13 @@ export function BranchStep({ branches, loading }: BranchStepProps) {
                   gap: 0,
                   p: 0,
                   overflow: 'hidden',
-                  minHeight: 170,
+                  minHeight: 120,
                 }}
               >
                 <Box
                   sx={{
-                    width: { xs: 120, sm: 200 },
-                    height: { xs: 120, sm: 160 },
+                    width: { xs: 90, sm: 130 },
+                    height: { xs: 90, sm: 120 },
                     flexShrink: 0,
                     alignSelf: 'center',
                     mx: { xs: 1, sm: 1.5 },
@@ -68,7 +68,7 @@ export function BranchStep({ branches, loading }: BranchStepProps) {
                     position: 'relative',
                     overflow: 'hidden',
                     borderRadius: 2,
-                    bgcolor: (theme: any) => varAlpha(theme.vars.palette.primary.mainChannel, 0.08),
+                    bgcolor: 'rgba(250, 204, 21, 0.12)',
                   }}
                 >
                   {imageSrc ? (
@@ -97,44 +97,23 @@ export function BranchStep({ branches, loading }: BranchStepProps) {
                     >
                       <Iconify
                         icon="solar:shop-2-bold-duotone"
-                        sx={{ fontSize: 72, color: 'primary.main', opacity: 0.4 }}
+                        sx={{ fontSize: 72, color: '#EAB308', opacity: 0.5 }}
                       />
-                    </Box>
-                  )}
-                  {selected && (
-                    <Box
-                      sx={{
-                        position: 'absolute',
-                        top: 8,
-                        left: 8,
-                        width: 26,
-                        height: 26,
-                        borderRadius: '50%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        bgcolor: 'primary.main',
-                        color: 'primary.contrastText',
-                        boxShadow: 2,
-                      }}
-                    >
-                      <Iconify icon="solar:check-bold" width={16} />
                     </Box>
                   )}
                 </Box>
 
-                <Box sx={{ flex: 1, minWidth: 0, p: 2.5, display: 'flex', flexDirection: 'column' }}>
+                <Box sx={{ flex: 1, minWidth: 0, p: 1.5, display: 'flex', flexDirection: 'column' }}>
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
-                    <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.3 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.3 }}>
                       {branch.name}
                     </Typography>
                     {selected && (
                       <Chip
                         size="small"
-                        color="primary"
                         label="Seleccionada"
                         icon={<Iconify icon="solar:check-circle-bold" width={16} />}
-                        sx={{ flexShrink: 0 }}
+                        sx={{ flexShrink: 0, bgcolor: '#FACC15', color: '#111111', fontWeight: 700 }}
                       />
                     )}
                   </Box>
@@ -163,22 +142,6 @@ export function BranchStep({ branches, loading }: BranchStepProps) {
                     </Box>
                   )}
 
-                  <Box sx={{ flexGrow: 1 }} />
-
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      mt: 2,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 0.5,
-                      color: selected ? 'primary.main' : 'text.disabled',
-                      fontWeight: 600,
-                    }}
-                  >
-                    <Iconify icon={selected ? 'solar:check-circle-bold' : 'solar:cursor-bold'} width={14} />
-                    {selected ? 'Sede elegida' : 'Toca para seleccionar'}
-                  </Typography>
                 </Box>
               </SelectableCard>
             </Grid>

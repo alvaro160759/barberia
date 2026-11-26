@@ -25,7 +25,6 @@ import { Scrollbar } from 'src/components/scrollbar';
 
 import { commissionsApi } from 'src/actions/commissions';
 import { catalogApi } from 'src/actions/catalog';
-import { salesApi } from 'src/actions/sales';
 
 const formatMoney = (value) => `S/ ${Number(value || 0).toFixed(2)}`;
 const todayStr = () => new Date().toISOString().split('T')[0];
@@ -41,10 +40,9 @@ export function SettleCommissionDialog({ open, onClose, barber, onPaid }) {
   const [items, setItems] = useState([]);
   const [selected, setSelected] = useState({});
   const [paymentMethods, setPaymentMethods] = useState([]);
-  const [cashSessions, setCashSessions] = useState([]);
+
   const [form, setForm] = useState({
     payment_method_id: '',
-    cash_session_id: '',
     reference: '',
     notes: '',
   });
@@ -65,14 +63,9 @@ export function SettleCommissionDialog({ open, onClose, barber, onPaid }) {
 
   const loadCatalogs = useCallback(async () => {
     try {
-      const [methodsRes, sessionsRes] = await Promise.all([
-        catalogApi.getPaymentMethods({ active: true, per_page: 100 }),
-        salesApi.getCashSessions({ status: 'OPEN', per_page: 10 }),
-      ]);
+      const methodsRes = await catalogApi.getPaymentMethods({ active: true, per_page: 100 });
       const methods = methodsRes?.data?.data?.data || methodsRes?.data?.data || methodsRes?.data || [];
-      const sessions = sessionsRes?.data?.data?.data || sessionsRes?.data?.data || sessionsRes?.data || [];
       setPaymentMethods(Array.isArray(methods) ? methods : []);
-      setCashSessions(Array.isArray(sessions) ? sessions : []);
     } catch (err) {
       console.error('Error cargando catálogos:', err);
     }
@@ -83,7 +76,6 @@ export function SettleCommissionDialog({ open, onClose, barber, onPaid }) {
       setSelected({});
       setForm({
         payment_method_id: '',
-        cash_session_id: '',
         reference: '',
         notes: '',
       });
@@ -112,8 +104,6 @@ export function SettleCommissionDialog({ open, onClose, barber, onPaid }) {
     setSelected(next);
   };
 
-  const isCash = paymentMethods.find((m) => m.id === parseInt(form.payment_method_id, 10))?.code === 'CASH';
-
   const handlePay = async () => {
     if (selectedIds.length === 0) {
       toast.error('Selecciona al menos un servicio');
@@ -121,10 +111,6 @@ export function SettleCommissionDialog({ open, onClose, barber, onPaid }) {
     }
     if (!form.payment_method_id) {
       toast.error('Selecciona un método de pago');
-      return;
-    }
-    if (isCash && !form.cash_session_id) {
-      toast.error('Selecciona la caja abierta para pago en efectivo');
       return;
     }
     setPaying(true);
@@ -136,7 +122,6 @@ export function SettleCommissionDialog({ open, onClose, barber, onPaid }) {
         period_end: periodEnd,
         sale_service_ids: selectedIds.map((id) => parseInt(id, 10)),
         payment_method_id: parseInt(form.payment_method_id, 10),
-        cash_session_id: form.cash_session_id ? parseInt(form.cash_session_id, 10) : null,
         reference: form.reference || null,
         notes: form.notes || null,
       });
@@ -176,6 +161,7 @@ export function SettleCommissionDialog({ open, onClose, barber, onPaid }) {
                       </TableCell>
                       <TableCell>Servicio</TableCell>
                       <TableCell>Venta</TableCell>
+                      <TableCell>Sede</TableCell>
                       <TableCell>Fecha</TableCell>
                       <TableCell align="right">% Barbero</TableCell>
                       <TableCell align="right">Comisión</TableCell>
@@ -199,6 +185,7 @@ export function SettleCommissionDialog({ open, onClose, barber, onPaid }) {
                           </Typography>
                         </TableCell>
                         <TableCell>#{item.number || item.sale_id}</TableCell>
+                        <TableCell>{item.branch_name || '-'}</TableCell>
                         <TableCell>{item.sold_at ? toLocalDate(item.sold_at).split('-').reverse().join('/') : '-'}</TableCell>
                         <TableCell align="right">{Number(item.barber_percentage || 0)}%</TableCell>
                         <TableCell align="right" fontWeight={600}>
@@ -225,29 +212,13 @@ export function SettleCommissionDialog({ open, onClose, barber, onPaid }) {
                 label="Método de pago"
                 size="small"
                 value={form.payment_method_id}
-                onChange={(e) => setForm((f) => ({ ...f, payment_method_id: e.target.value, cash_session_id: '' }))}
+                onChange={(e) => setForm((f) => ({ ...f, payment_method_id: e.target.value }))}
                 sx={{ flex: 1 }}
               >
                 {paymentMethods.map((m) => (
                   <MenuItem key={m.id} value={m.id}>{m.name}</MenuItem>
                 ))}
               </TextField>
-              {isCash && (
-                <TextField
-                  select
-                  label="Caja abierta"
-                  size="small"
-                  value={form.cash_session_id}
-                  onChange={(e) => setForm((f) => ({ ...f, cash_session_id: e.target.value }))}
-                  sx={{ flex: 1 }}
-                >
-                  {cashSessions.map((s) => (
-                    <MenuItem key={s.id} value={s.id}>
-                      Caja #{s.id} — {s.opening_amount != null ? formatMoney(s.opening_amount) : ''}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              )}
             </Stack>
 
             <TextField

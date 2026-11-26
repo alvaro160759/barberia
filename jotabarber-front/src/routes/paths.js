@@ -159,7 +159,6 @@ export const paths = {
     sales: {
       root: `${ROOTS.DASHBOARD}/sales`,
       serviceRegistration: `${ROOTS.DASHBOARD}/sales/service-registration`,
-      cashHistory: `${ROOTS.DASHBOARD}/sales/cash-history`,
       expenses: `${ROOTS.DASHBOARD}/sales/expenses`,
     },
     appointments: {

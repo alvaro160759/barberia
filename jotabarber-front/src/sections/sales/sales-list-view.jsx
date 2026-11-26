@@ -90,6 +90,7 @@ export function SalesListView() {
   // KPIs
   const [totalSales, setTotalSales] = useState(0);
   const [todaySales, setTodaySales] = useState(0);
+  const [methodTotals, setMethodTotals] = useState({});
 
   // Cargar sedes al montar
   useEffect(() => {
@@ -104,7 +105,11 @@ export function SalesListView() {
       if (filterToDate) params.to = filterToDate;
       if (filterBranch?.id) params.branch_id = filterBranch.id;
 
-      const response = await salesApi.getAll(params);
+      const [response, totalsRes] = await Promise.all([
+        salesApi.getAll(params),
+        salesApi.paymentTotals(params).catch(() => null),
+      ]);
+      setMethodTotals(totalsRes?.data?.data || {});
       const data = response?.data?.data?.data || response?.data?.data || response?.data || [];
       const items = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
       setSales(items);
@@ -114,9 +119,10 @@ export function SalesListView() {
       const total = active.reduce((sum, s) => sum + Number(s.total_amount || 0), 0);
       setTotalSales(total);
 
-      const todayStr = new Date().toISOString().split('T')[0];
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       const todayTotal = active
-        .filter((s) => s.sold_at && s.sold_at.startsWith(todayStr))
+        .filter((s) => (s.sold_date || (s.sold_at_local || s.sold_at || '').slice(0, 10)) === todayStr)
         .reduce((sum, s) => sum + Number(s.total_amount || 0), 0);
       setTodaySales(todayTotal);
     } catch (err) {
@@ -210,32 +216,28 @@ export function SalesListView() {
       />
 
       {/* KPI Cards */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ p: 3, bgcolor: 'primary.light', color: 'primary.contrastText' }}>
-            <Typography variant="subtitle2" sx={{ opacity: 0.72 }}>Total Ventas</Typography>
-            <Typography variant="h4">{formatMoney(totalSales)}</Typography>
-          </Card>
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ p: 3, bgcolor: 'success.light', color: 'success.contrastText' }}>
-            <Typography variant="subtitle2" sx={{ opacity: 0.72 }}>Ventas Hoy</Typography>
-            <Typography variant="h4">{formatMoney(todaySales)}</Typography>
-          </Card>
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ p: 3 }}>
-            <Typography variant="subtitle2" color="text.secondary">Total Registros</Typography>
-            <Typography variant="h4">{sales.filter((s) => s.status !== 'CANCELLED').length}</Typography>
-          </Card>
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ p: 3 }}>
-            <Typography variant="subtitle2" color="text.secondary">Promedio por venta</Typography>
-            <Typography variant="h4">{(() => { const n = sales.filter((s) => s.status !== 'CANCELLED').length; return n > 0 ? formatMoney(totalSales / n) : formatMoney(0); })()}</Typography>
-          </Card>
-        </Grid>
-      </Grid>
+      <Stack direction="row" flexWrap="wrap" spacing={2} sx={{ mb: 3 }}>
+        <Card sx={{ p: 3, flex: '1 1 160px', bgcolor: '#dcfce7', color: '#166534' }}>
+          <Typography variant="subtitle2" sx={{ opacity: 0.72 }}>Cobrado Efectivo</Typography>
+          <Typography variant="h5">{formatMoney(methodTotals.CASH)}</Typography>
+        </Card>
+        <Card sx={{ p: 3, flex: '1 1 160px', bgcolor: '#ede9fe', color: '#6d28d9' }}>
+          <Typography variant="subtitle2" sx={{ opacity: 0.72 }}>Cobrado Yape</Typography>
+          <Typography variant="h5">{formatMoney(methodTotals.YAPE)}</Typography>
+        </Card>
+        <Card sx={{ p: 3, flex: '1 1 160px', bgcolor: 'primary.light', color: 'primary.contrastText' }}>
+          <Typography variant="subtitle2" sx={{ opacity: 0.72 }}>Total Ventas</Typography>
+          <Typography variant="h4">{formatMoney(totalSales)}</Typography>
+        </Card>
+        <Card sx={{ p: 3, flex: '1 1 160px', bgcolor: 'success.light', color: 'success.contrastText' }}>
+          <Typography variant="subtitle2" sx={{ opacity: 0.72 }}>Ventas Hoy</Typography>
+          <Typography variant="h4">{formatMoney(todaySales)}</Typography>
+        </Card>
+        <Card sx={{ p: 3, flex: '1 1 160px' }}>
+          <Typography variant="subtitle2" color="text.secondary">Total Registros</Typography>
+          <Typography variant="h4">{sales.filter((s) => s.status !== 'CANCELLED').length}</Typography>
+        </Card>
+      </Stack>
 
       {/* Citas confirmadas por atender */}
       <Card sx={{ mb: 3 }}>
@@ -383,7 +385,7 @@ export function SalesListView() {
                             {row.number || `#${row.id}`}
                           </Typography>
                         </TableCell>
-                        <TableCell>{formatDate(row.sold_at)}</TableCell>
+                        <TableCell>{formatDate(row.sold_at_local || row.sold_at)}</TableCell>
                         <TableCell>{getCustomerName(row)}</TableCell>
                         <TableCell align="center">
                           {(Number(row.services_count) || 0) + (Number(row.products_count) || 0)}
@@ -458,7 +460,7 @@ export function SalesListView() {
             <Stack spacing={2}>
               <Stack direction="row" justifyContent="space-between">
                 <Typography variant="body2" color="text.secondary">Fecha</Typography>
-                <Typography variant="body2">{formatDate(saleDetail.sold_at)}</Typography>
+                <Typography variant="body2">{formatDate(saleDetail.sold_at_local || saleDetail.sold_at)}</Typography>
               </Stack>
               <Stack direction="row" justifyContent="space-between">
                 <Typography variant="body2" color="text.secondary">Cliente</Typography>
@@ -497,8 +499,8 @@ export function SalesListView() {
                   <Stack spacing={0.5}>
                     {saleDetail.payments.map((p) => (
                       <Stack key={p.id} direction="row" justifyContent="space-between">
-                        <Typography variant="body2">Pago #{p.id}</Typography>
-                        <Typography variant="body2">{formatMoney(p.amount)}</Typography>
+                        <Typography variant="body2">{p.method_name || `Pago #${p.id}`}</Typography>
+                        <Typography variant="body2">{formatMoney(Number(p.amount) + Number(p.tip_amount || 0))}</Typography>
                       </Stack>
                     ))}
                   </Stack>

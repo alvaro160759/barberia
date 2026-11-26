@@ -8,7 +8,6 @@ use App\Http\Controllers\{
     BootstrapController,
     BrandController,
     BranchCatalogController,
-    CashController,
     CatalogController,
     CommissionController,
     EmployeeController,
@@ -137,8 +136,7 @@ Route::middleware(['auth:sanctum', 'active', 'branch'])->group(function () {
             'product-categories' => ['view' => 'products.view', 'manage' => 'products.manage'],
             'products' => ['view' => 'products.view', 'manage' => 'products.manage'],
             'expense-categories' => ['view' => 'expenses.view', 'manage' => 'expenses.manage'],
-            'cash-registers' => ['view' => 'cash.view', 'manage' => 'cash.manage'],
-            'payment-methods' => ['view' => 'cash.view', 'manage' => 'cash.manage'],
+            'payment-methods' => ['view' => 'sales.view', 'manage' => 'sales.manage'],
         ];
 
         foreach ($catalogResources as $resource => $permissions) {
@@ -178,7 +176,7 @@ Route::middleware(['auth:sanctum', 'active', 'branch'])->group(function () {
         Route::get('/directory', [EmployeeController::class, 'directory'])
             ->name('directory');
         Route::post('/', [EmployeeController::class, 'store'])
-            ->middleware('permission:employees.manage')
+            ->middleware('permission:employees.manage|employees.create')
             ->name('store');
         Route::get('/{id}', [EmployeeController::class, 'show'])
             ->middleware('permission:employees.view')
@@ -283,6 +281,9 @@ Route::middleware(['auth:sanctum', 'active', 'branch'])->group(function () {
         Route::get('/', [SaleController::class, 'index'])
             ->middleware('permission:sales.view')
             ->name('index');
+        Route::get('/payment-totals', [SaleController::class, 'paymentTotals'])
+            ->middleware('permission:sales.view')
+            ->name('payment-totals');
         Route::get('/{id}', [SaleController::class, 'show'])
             ->middleware('permission:sales.view')
             ->whereNumber('id')
@@ -312,24 +313,6 @@ Route::middleware(['auth:sanctum', 'active', 'branch'])->group(function () {
         Route::post('movements', [InventoryController::class, 'store'])
             ->middleware('permission:inventory.manage')
             ->name('movements.store');
-    });
-
-    // Cash sessions
-    Route::prefix('cash-sessions')->name('cash-sessions.')->group(function () {
-        Route::get('/', [CashController::class, 'index'])
-            ->middleware('permission:cash.view')
-            ->name('index');
-        Route::get('/{id}', [CashController::class, 'show'])
-            ->middleware('permission:cash.view')
-            ->whereNumber('id')
-            ->name('show');
-        Route::post('/', [CashController::class, 'open'])
-            ->middleware('permission:cash.manage')
-            ->name('open');
-        Route::post('/{id}/close', [CashController::class, 'close'])
-            ->middleware('permission:cash.manage')
-            ->whereNumber('id')
-            ->name('close');
     });
 
     // Expenses

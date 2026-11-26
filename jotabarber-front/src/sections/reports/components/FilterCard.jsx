@@ -32,6 +32,7 @@ export function FilterCard({
   onFilter,
   onClear,
   dateRangeLabel,
+  showBranchFilter = true,
 }) {
   return (
     <Card sx={{ mb: 3 }}>
@@ -135,17 +136,19 @@ export function FilterCard({
             />
           </Grid>
 
-          <Grid item xs={12} sm={3}>
-            <Autocomplete
-              size="small"
-              options={branches}
-              getOptionLabel={(option) => option.name || ''}
-              value={branches.find((b) => b.id === parseInt(branchId, 10)) || null}
-              onChange={(e, newValue) => onBranchChange(newValue ? parseInt(newValue.id, 10) : '')}
-              renderInput={(params) => <TextField {...params} label="Sucursal" />}
-              fullWidth
-            />
-          </Grid>
+          {showBranchFilter && (
+            <Grid item xs={12} sm={3}>
+              <Autocomplete
+                size="small"
+                options={branches}
+                getOptionLabel={(option) => option.name || ''}
+                value={branches.find((b) => b.id === parseInt(branchId, 10)) || null}
+                onChange={(e, newValue) => onBranchChange(newValue ? parseInt(newValue.id, 10) : '')}
+                renderInput={(params) => <TextField {...params} label="Sucursal" />}
+                fullWidth
+              />
+            </Grid>
+          )}
         </Grid>
 
         {dateRangeLabel && (

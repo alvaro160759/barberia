@@ -47,7 +47,6 @@ const PATH_BY_CODE = {
   appointments: paths.dashboard.appointments.root,
   appointments_own: paths.dashboard.appointments.root,
   sales: paths.dashboard.sales.root,
-  cash: paths.dashboard.sales.cashHistory,
   expenses: paths.dashboard.sales.expenses,
   commissions: paths.dashboard.reports.commission,
   commissions_own: paths.dashboard.reports.commission,

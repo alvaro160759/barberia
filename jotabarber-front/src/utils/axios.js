@@ -95,8 +95,8 @@ export const endpoints = {
     payment: (id) => `/api/sales/${id}/payments`,
     cancel: (id) => `/api/sales/${id}/cancel`,
     update: (id) => `/api/sales/${id}`,
+    paymentTotals: '/api/sales/payment-totals',
   },
-  cashSessions: '/api/cash-sessions',
   pos: {
     bootstrap: '/api/pos/bootstrap',
   },

@@ -12,7 +12,16 @@ interface BookingStepperProps {
 
 export function BookingStepper({ steps, activeStep }: BookingStepperProps) {
   return (
-    <MuiStepper activeStep={activeStep} alternativeLabel sx={{ mb: 5 }}>
+    <MuiStepper
+      activeStep={activeStep}
+      alternativeLabel
+      sx={{
+        mb: 4,
+        '& .MuiStepLabel-label': { color: 'grey.400' },
+        '& .Mui-active .MuiStepLabel-label, & .Mui-completed .MuiStepLabel-label': { color: 'common.white' },
+        '& .MuiStepConnector-line': { borderColor: 'grey.700' },
+      }}
+    >
       {steps.map((label, index) => (
         <Step key={label}>
           <StepLabel
@@ -31,8 +40,8 @@ export function BookingStepper({ steps, activeStep }: BookingStepperProps) {
                   color: 'text.disabled',
                   typography: 'subtitle2',
                   bgcolor: 'action.disabledBackground',
-                  ...(active && { bgcolor: 'primary.main', color: 'primary.contrastText' }),
-                  ...(completed && { bgcolor: 'primary.main', color: 'primary.contrastText' }),
+                  ...(active && { bgcolor: '#FACC15', color: '#111111' }),
+                  ...(completed && { bgcolor: '#FACC15', color: '#111111' }),
                 }}
               >
                 {completed ? (

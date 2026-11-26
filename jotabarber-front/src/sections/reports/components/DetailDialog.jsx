@@ -59,6 +59,7 @@ export function DetailDialog({ open, onClose, selectedBarber, details }) {
                 <TableCell>Fecha y hora</TableCell>
                 <TableCell>Cliente</TableCell>
                 <TableCell>Servicio</TableCell>
+                <TableCell>Sede</TableCell>
                 <TableCell>Precio (S/)</TableCell>
                 <TableCell>% Comisión</TableCell>
                 <TableCell>Comisión (S/)</TableCell>
@@ -82,6 +83,7 @@ export function DetailDialog({ open, onClose, selectedBarber, details }) {
                       : 'Cliente general'}
                   </TableCell>
                   <TableCell>{row.service_name}</TableCell>
+                  <TableCell>{row.branch_name || '-'}</TableCell>
                   <TableCell>S/ {row.price}</TableCell>
                   <TableCell>{row.barber_percentage}%</TableCell>
                   <TableCell>S/ {row.barber_amount}</TableCell>
@@ -89,14 +91,14 @@ export function DetailDialog({ open, onClose, selectedBarber, details }) {
               ))}
               {!details?.length && (
                 <TableRow>
-                  <TableCell colSpan={6} align="center">
+                  <TableCell colSpan={7} align="center">
                     No hay servicios en este período
                   </TableCell>
                 </TableRow>
               )}
               {details?.length > 0 && (
                 <TableRow sx={{ backgroundColor: 'grey.100', fontWeight: 'bold' }}>
-                  <TableCell colSpan={3} align="right">
+                  <TableCell colSpan={4} align="right">
                     Total
                   </TableCell>
                   <TableCell />

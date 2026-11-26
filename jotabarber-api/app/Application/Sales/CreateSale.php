@@ -14,7 +14,7 @@ class CreateSale {
             if(!empty($d['customer_id']))Records::active('customers',(int)$d['customer_id']);
             $barbers=array_unique(array_column($services,'barber_id'));sort($barbers);
             DB::table('employees')->whereIn('id',$barbers)->orderBy('id')->lockForUpdate()->get();
-            foreach($barbers as $b)Records::barber((int)$b,$branch);
+            foreach($barbers as $b)Records::barber((int)$b,$branch,false,true);
             $appointment=null;
             if(!empty($d['appointment_id'])){
                 $appointment=DB::table('appointments')->where('id',$d['appointment_id'])->where('branch_id',$branch)->lockForUpdate()->first();
@@ -47,7 +47,11 @@ class CreateSale {
                 $productRows[]=['branch_id'=>$branch,'product_id'=>$p->product_id,'product_name'=>$master->name,'quantity'=>$qty,'unit_price'=>Money::decimal($price),'unit_cost'=>$p->average_cost,'discount_amount'=>Money::decimal($discount),'net_amount'=>Money::decimal($net)];
                 DB::table('branch_products')->where('branch_id',$branch)->where('product_id',$p->product_id)->update(['stock_qty'=>bcsub((string)$p->stock_qty,(string)$qty,3),'updated_at'=>now()]);
             }
-            $id=Records::insert('sales',['branch_id'=>$branch,'customer_id'=>$appointment?->customer_id??($d['customer_id']??null),'appointment_id'=>$appointment?->id,'number'=>'V-'.Str::upper(Str::random(16)),'operation_key'=>$d['operation_key'],'request_hash'=>$hash,'sold_at'=>now(),'status'=>'CONFIRMED','subtotal_amount'=>Money::decimal($subtotal),'discount_amount'=>Money::decimal($discounts),'total_amount'=>Money::decimal($subtotal-$discounts),'notes'=>$d['notes']??null,'created_by'=>$user]);
+            $zone=DB::table('branches')->where('id',$branch)->value('timezone')??'UTC';
+            $soldAt=isset($d['sold_at'])
+                ?\Carbon\CarbonImmutable::parse($d['sold_at'].' '.now($zone)->format('H:i:s'),$zone)->setTimezone('UTC')->format('Y-m-d H:i:s')
+                :now();
+            $id=Records::insert('sales',['branch_id'=>$branch,'customer_id'=>$appointment?->customer_id??($d['customer_id']??null),'appointment_id'=>$appointment?->id,'number'=>'V-'.Str::upper(Str::random(16)),'operation_key'=>$d['operation_key'],'request_hash'=>$hash,'sold_at'=>$soldAt,'status'=>'CONFIRMED','subtotal_amount'=>Money::decimal($subtotal),'discount_amount'=>Money::decimal($discounts),'total_amount'=>Money::decimal($subtotal-$discounts),'notes'=>$d['notes']??null,'created_by'=>$user]);
             foreach($serviceRows as $row)Records::insert('sale_services',$row+['sale_id'=>$id]);
             foreach($productRows as $row){$lineId=Records::insert('sale_products',$row+['sale_id'=>$id]);Records::insert('inventory_movements',['branch_id'=>$branch,'product_id'=>$row['product_id'],'sale_product_id'=>$lineId,'type'=>'SALE','quantity_delta'=>-$row['quantity'],'unit_cost'=>$row['unit_cost'],'occurred_at'=>now(),'created_by'=>$user,'operation_key'=>(string)Str::uuid(),'request_hash'=>null]);}
             if($appointment)DB::table('appointments')->where('id',$appointment->id)->update(['status'=>'COMPLETED','updated_at'=>now()]);
