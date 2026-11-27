@@ -1,18 +1,19 @@
 import { useState, useEffect, useCallback } from 'react';
 
-import { Container, Stack, Card, Typography, Table, TableBody, TableCell, TableHead, TableRow, Chip, IconButton, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem, CircularProgress, Alert, Box, Grid, CardActionArea, Autocomplete } from '@mui/material';
+import { Card, Grid, Stack, Table, Button, Dialog, TableRow, MenuItem, Container, TableBody, TableCell, TableHead, TextField, Typography, DialogTitle, Autocomplete, DialogContent, DialogActions, CircularProgress } from '@mui/material';
 
 import { paths } from 'src/routes/paths';
 
-import { useSettingsContext } from 'src/components/settings';
-import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
-import { Iconify } from 'src/components/iconify';
-import { toast } from 'src/components/snackbar';
-
-import { expensesApi } from 'src/actions/expenses';
-import { catalogApi } from 'src/actions/catalog';
 import { useBranches } from 'src/hooks/use-branches';
+
+import { catalogApi } from 'src/actions/catalog';
+import { expensesApi } from 'src/actions/expenses';
+
+import { toast } from 'src/components/snackbar';
+import { Iconify } from 'src/components/iconify';
+import { useSettingsContext } from 'src/components/settings';
 import { SplashScreen } from 'src/components/loading-screen';
+import { CustomBreadcrumbs } from 'src/components/custom-breadcrumbs';
 
 export function ExpensesView() {
   const settings = useSettingsContext();
@@ -71,9 +72,9 @@ export function ExpensesView() {
       const total = expensesArray.reduce((sum, e) => sum + Number(e.amount || 0), 0);
       setTotalExpenses(total);
 
-      const today = new Date().toISOString().split('T')[0];
+      const todayStr = new Date().toISOString().split('T')[0];
       const todayTotal = expensesArray
-        .filter((e) => e.spent_at && e.spent_at.startsWith(today))
+        .filter((e) => e.spent_at && e.spent_at.startsWith(todayStr))
         .reduce((sum, e) => sum + Number(e.amount || 0), 0);
       setTodayExpenses(todayTotal);
 

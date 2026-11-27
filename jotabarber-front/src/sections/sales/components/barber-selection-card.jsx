@@ -2,8 +2,9 @@ import { useState } from 'react';
 
 import { Box, Card, Paper, Stack, Avatar, Skeleton, TextField, IconButton, Typography } from '@mui/material';
 
-import { Iconify } from 'src/components/iconify';
 import { CONFIG } from 'src/config-global';
+
+import { Iconify } from 'src/components/iconify';
 
 export function BarberSelectionCard({ employees, loading, selectedBarber, setSelectedBarber }) {
   const [barberSearch, setBarberSearch] = useState('');

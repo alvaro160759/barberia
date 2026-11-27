@@ -1,38 +1,30 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 
-import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
-import Divider from '@mui/material/Divider';
+import Skeleton from '@mui/material/Skeleton';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import IconButton from '@mui/material/IconButton';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
-import { Autocomplete, MenuItem, Skeleton, TextField } from '@mui/material';
 
-import axios, { endpoints } from 'src/utils/axios';
+import { useSales } from 'src/hooks/use-sales';
+import { usePosBootstrap } from 'src/hooks/use-pos-bootstrap';
+
 import { salesApi } from 'src/actions/sales';
-import { Iconify } from 'src/components/iconify';
 
-const money = (v) => `S/ ${Number(v ?? 0).toFixed(2)}`;
-
-const lineTotal = (qty, price, discount) => Number(qty || 0) * Number(price || 0) - Number(discount || 0);
-
-function RowShell({ children, onRemove }) {
-  return (
-    <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: 1.5 }}>
-      <Box sx={{ flexGrow: 1 }}>{children}</Box>
-      <IconButton size="small" color="error" onClick={onRemove} sx={{ mt: 0.5 }}>
-        <Iconify icon="mingcute:delete-2-line" />
-      </IconButton>
-    </Stack>
-  );
-}
+import { PaymentSplit } from './components/payment-split';
+import { SaleItemsEditor } from './components/sale-items-editor';
+import { money, filterPosPaymentMethods } from './utils/sale-utils';
+import { SaleTotalsSummary } from './components/sale-totals-summary';
 
 export function SaleEditDialog({ open, sale, onClose, onSaved }) {
+  const { fetchSaleDetail } = useSales();
+  const { loadBootstrap } = usePosBootstrap();
+
   const [detail, setDetail] = useState(null);
   const [catalog, setCatalog] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -42,7 +34,7 @@ export function SaleEditDialog({ open, sale, onClose, onSaved }) {
   const [serviceRows, setServiceRows] = useState([]);
   const [productRows, setProductRows] = useState([]);
   const [notes, setNotes] = useState('');
-  const [paymentMethodId, setPaymentMethodId] = useState(null);
+  const [paymentRows, setPaymentRows] = useState([{ methodId: null, amount: '' }]);
   const [paymentMethods, setPaymentMethods] = useState([]);
 
   const services = useMemo(() => catalog?.services || [], [catalog]);
@@ -56,16 +48,20 @@ export function SaleEditDialog({ open, sale, onClose, onSaved }) {
     setDetail(null);
     setCatalog(null);
     Promise.all([
-      salesApi.getById(sale.id),
-      axios.get(endpoints.pos.bootstrap),
+      fetchSaleDetail(sale.id),
+      loadBootstrap(),
     ])
-      .then(([saleRes, bootRes]) => {
-        const d = saleRes?.data?.data || saleRes?.data || null;
-        const b = bootRes?.data?.data || bootRes?.data || {};
+      .then(([d, b]) => {
+        const bootData = b || {};
         setDetail(d);
-        setCatalog({ services: b.services || [], products: b.products || [], employees: b.employees || [], paymentMethods: b.payment_methods || [] });
-        setPaymentMethods(b.payment_methods || []);
-        setPaymentMethodId(d?.payments?.[0]?.payment_method_id ?? null);
+        setCatalog({ services: bootData.services || [], products: bootData.products || [], employees: bootData.employees || [] });
+        setPaymentMethods(bootData.payment_methods || []);
+        const pays = d?.payments || [];
+        setPaymentRows(
+          pays.length > 0
+            ? pays.map((p) => ({ methodId: p.payment_method_id ?? null, amount: Number(p.amount) || '' }))
+            : [{ methodId: null, amount: '' }]
+        );
         setServiceRows((d?.services || []).map((s) => ({
           service_id: s.service_id,
           barber_id: s.barber_id,
@@ -82,7 +78,7 @@ export function SaleEditDialog({ open, sale, onClose, onSaved }) {
       .catch((err) => setError(err?.message || 'No se pudo cargar la venta.'))
       .finally(() => setLoading(false));
     return undefined;
-  }, [open, sale]);
+  }, [open, sale, fetchSaleDetail, loadBootstrap]);
 
   const totals = useMemo(() => {
     let subtotal = 0;
@@ -100,9 +96,13 @@ export function SaleEditDialog({ open, sale, onClose, onSaved }) {
     return { subtotal, discounts, total: subtotal - discounts };
   }, [serviceRows, productRows, services, products]);
 
-  const paid = Number(detail?.paid_amount || 0);
-  const belowPaid = paid > 0 && totals.total < paid - 0.001;
-  const canSave = !loading && !saving && serviceRows.length + productRows.length > 0 && !belowPaid;
+  const posPaymentMethods = useMemo(() => filterPosPaymentMethods(paymentMethods), [paymentMethods]);
+
+  const validPayments = paymentRows.filter((p) => p.methodId && Number(p.amount) > 0);
+  const paymentsSum = validPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+  const paymentsPending = Math.max(totals.total - paymentsSum, 0);
+  const paymentsValid = validPayments.length > 0 && paymentsSum <= totals.total + 0.005;
+  const canSave = !loading && !saving && serviceRows.length + productRows.length > 0 && paymentsValid;
 
   const handleSave = async () => {
     setSaving(true);
@@ -110,7 +110,10 @@ export function SaleEditDialog({ open, sale, onClose, onSaved }) {
     try {
       await salesApi.update(sale.id, {
         notes: notes || null,
-        payment_method_id: paymentMethodId || null,
+        payments: validPayments.map((p) => ({
+          payment_method_id: p.methodId,
+          amount: Number(p.amount).toFixed(2),
+        })),
         services: serviceRows
           .filter((r) => r.service_id && r.barber_id)
           .map((r) => ({
@@ -136,12 +139,9 @@ export function SaleEditDialog({ open, sale, onClose, onSaved }) {
     }
   };
 
-  const updateServiceRow = (i, patch) => setServiceRows((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
-  const updateProductRow = (i, patch) => setProductRows((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
-
   return (
     <Dialog open={open} onClose={() => !saving && onClose?.()} maxWidth="md" fullWidth>
-      <DialogTitle>Editar venta {sale?.number ? `- ${sale.number}` : ''}</DialogTitle>
+      <DialogTitle>Editar venta {sale?.id ? `- N° ${sale.id}` : ''}</DialogTitle>
       <DialogContent dividers>
         {loading ? (
           <Stack spacing={1}>
@@ -149,154 +149,34 @@ export function SaleEditDialog({ open, sale, onClose, onSaved }) {
           </Stack>
         ) : (
           <Stack spacing={2.5}>
-            {paid > 0 && (
+            {paymentsPending > 0.005 && (
               <Chip
                 size="small"
-                color="warning"
+                color="info"
                 variant="outlined"
-                label={`Ya cobrado: ${money(paid)} — el nuevo total no puede ser menor`}
+                label={`Quedará pendiente: ${money(paymentsPending)}`}
               />
             )}
 
-            <Box>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                <Typography variant="subtitle2">Servicios</Typography>
-                <Button
-                  size="small"
-                  startIcon={<Iconify icon="mingcute:add-line" />}
-                  onClick={() => setServiceRows((rows) => [...rows, { service_id: null, barber_id: null, quantity: 1, discount_amount: 0 }])}
-                >
-                  Agregar
-                </Button>
-              </Stack>
-              <Stack spacing={1}>
-                {serviceRows.map((row, i) => {
-                  const svc = services.find((s) => s.id === row.service_id);
-                  return (
-                    <RowShell key={i} onRemove={() => setServiceRows((rows) => rows.filter((_, idx) => idx !== i))}>
-                      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                        <Autocomplete
-                          size="small"
-                          sx={{ flexGrow: 2 }}
-                          options={services}
-                          getOptionLabel={(o) => (o ? `${o.name} — ${money(o.price)}` : '')}
-                          value={svc || null}
-                          onChange={(e, v) => updateServiceRow(i, { service_id: v?.id ?? null })}
-                          renderInput={(params) => <TextField {...params} label="Servicio" />}
-                        />
-                        <Autocomplete
-                          size="small"
-                          sx={{ flexGrow: 2 }}
-                          options={employees}
-                          getOptionLabel={(o) => (o ? `${o.first_name} ${o.last_name}` : '')}
-                          value={employees.find((e) => e.id === row.barber_id) || null}
-                          onChange={(e, v) => updateServiceRow(i, { barber_id: v?.id ?? null })}
-                          renderInput={(params) => <TextField {...params} label="Barbero" />}
-                        />
-                        <TextField
-                          size="small"
-                          type="number"
-                          label="Cant."
-                          sx={{ width: { xs: '100%', sm: 80 } }}
-                          value={row.quantity}
-                          onChange={(e) => updateServiceRow(i, { quantity: e.target.value })}
-                          inputProps={{ min: 1 }}
-                        />
-                        <TextField
-                          size="small"
-                          type="number"
-                          label="Desc."
-                          sx={{ width: { xs: '100%', sm: 100 } }}
-                          value={row.discount_amount}
-                          onChange={(e) => updateServiceRow(i, { discount_amount: e.target.value })}
-                          inputProps={{ min: 0, step: '0.01' }}
-                        />
-                      </Stack>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                        {svc ? money(lineTotal(row.quantity, svc.price, row.discount_amount)) : '-'}
-                      </Typography>
-                    </RowShell>
-                  );
-                })}
-                {serviceRows.length === 0 && (
-                  <Typography variant="body2" color="text.secondary">Sin servicios.</Typography>
-                )}
-              </Stack>
-            </Box>
+            <SaleItemsEditor
+              services={services}
+              products={products}
+              employees={employees}
+              serviceRows={serviceRows}
+              productRows={productRows}
+              onServiceRowsChange={setServiceRows}
+              onProductRowsChange={setProductRows}
+            />
 
-            <Divider />
-
-            <Box>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                <Typography variant="subtitle2">Productos</Typography>
-                <Button
-                  size="small"
-                  startIcon={<Iconify icon="mingcute:add-line" />}
-                  onClick={() => setProductRows((rows) => [...rows, { product_id: null, quantity: 1, discount_amount: 0 }])}
-                >
-                  Agregar
-                </Button>
-              </Stack>
-              <Stack spacing={1}>
-                {productRows.map((row, i) => {
-                  const prod = products.find((p) => p.id === row.product_id);
-                  return (
-                    <RowShell key={i} onRemove={() => setProductRows((rows) => rows.filter((_, idx) => idx !== i))}>
-                      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                        <Autocomplete
-                          size="small"
-                          sx={{ flexGrow: 2 }}
-                          options={products}
-                          getOptionLabel={(o) => (o ? `${o.name} — ${money(o.price)} (stock: ${o.stock ?? '-'})` : '')}
-                          value={prod || null}
-                          onChange={(e, v) => updateProductRow(i, { product_id: v?.id ?? null })}
-                          renderInput={(params) => <TextField {...params} label="Producto" />}
-                        />
-                        <TextField
-                          size="small"
-                          type="number"
-                          label="Cant."
-                          sx={{ width: { xs: '100%', sm: 80 } }}
-                          value={row.quantity}
-                          onChange={(e) => updateProductRow(i, { quantity: e.target.value })}
-                          inputProps={{ min: 1 }}
-                        />
-                        <TextField
-                          size="small"
-                          type="number"
-                          label="Desc."
-                          sx={{ width: { xs: '100%', sm: 100 } }}
-                          value={row.discount_amount}
-                          onChange={(e) => updateProductRow(i, { discount_amount: e.target.value })}
-                          inputProps={{ min: 0, step: '0.01' }}
-                        />
-                      </Stack>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                        {prod ? money(lineTotal(row.quantity, prod.price, row.discount_amount)) : '-'}
-                      </Typography>
-                    </RowShell>
-                  );
-                })}
-                {productRows.length === 0 && (
-                  <Typography variant="body2" color="text.secondary">Sin productos.</Typography>
-                )}
-              </Stack>
-            </Box>
-
-            {(detail?.payments || []).length > 0 && paymentMethods.length > 0 && (
-              <TextField
-                select
-                size="small"
-                label="Método de pago"
-                value={paymentMethodId ?? ''}
-                onChange={(e) => setPaymentMethodId(e.target.value ? Number(e.target.value) : null)}
-                fullWidth
-                helperText={(detail.payments || []).length > 1 ? 'Se aplicará a todos los pagos de la venta' : undefined}
-              >
-                {paymentMethods.map((m) => (
-                  <MenuItem key={m.id} value={m.id}>{m.name}</MenuItem>
-                ))}
-              </TextField>
+            {posPaymentMethods.length > 0 && (
+              <PaymentSplit
+                paymentMethods={posPaymentMethods}
+                rows={paymentRows}
+                total={totals.total}
+                onChange={setPaymentRows}
+                onAdd={() => setPaymentRows([...paymentRows, { methodId: null, amount: '' }])}
+                onRemove={(i) => setPaymentRows(paymentRows.filter((_, idx) => idx !== i))}
+              />
             )}
 
             <TextField
@@ -308,24 +188,13 @@ export function SaleEditDialog({ open, sale, onClose, onSaved }) {
               minRows={2}
             />
 
-            <Divider />
-
-            <Stack spacing={0.5}>
-              <Stack direction="row" justifyContent="space-between">
-                <Typography variant="body2" color="text.secondary">Subtotal</Typography>
-                <Typography variant="body2">{money(totals.subtotal)}</Typography>
-              </Stack>
-              <Stack direction="row" justifyContent="space-between">
-                <Typography variant="body2" color="text.secondary">Descuento</Typography>
-                <Typography variant="body2">{money(totals.discounts)}</Typography>
-              </Stack>
-              <Stack direction="row" justifyContent="space-between">
-                <Typography variant="subtitle1">Total</Typography>
-                <Typography variant="subtitle1" color={belowPaid ? 'error' : 'primary'}>
-                  {money(totals.total)}
-                </Typography>
-              </Stack>
-            </Stack>
+            <SaleTotalsSummary
+              subtotal={totals.subtotal}
+              discounts={totals.discounts}
+              total={totals.total}
+              paymentsSum={paymentsSum}
+              paymentsPending={paymentsPending}
+            />
 
             {error && (
               <Typography variant="body2" color="error">{error}</Typography>

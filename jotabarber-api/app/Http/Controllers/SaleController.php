@@ -49,7 +49,8 @@ class SaleController extends Controller {
         $s=DB::table('sales')->where('id',$r->route('id'))->where('branch_id',$this->branch($r))->first();abort_unless($s,404);
         $zone=DB::table('branches')->where('id',$s->branch_id)->value('timezone')??'UTC';
         $s->sold_at_local=\Carbon\CarbonImmutable::parse($s->sold_at,'UTC')->setTimezone($zone)->format('Y-m-d H:i');
-        $s->services=DB::table('sale_services')->where('sale_id',$s->id)->get();$s->products=DB::table('sale_products')->where('sale_id',$s->id)->where('voided',false)->get();$s->payments=DB::table('payments as p')->leftJoin('payment_methods as pm','pm.id','=','p.payment_method_id')->where('p.sale_id',$s->id)->select('p.*','pm.name as method_name','pm.code as method_code')->get();
+        $s->services=DB::table('sale_services as ss')->leftJoin('employees as e','e.id','=','ss.barber_id')->where('ss.sale_id',$s->id)->select('ss.*','e.first_name as barber_first_name','e.last_name as barber_last_name')->get();$s->products=DB::table('sale_products')->where('sale_id',$s->id)->where('voided',false)->get();$s->payments=DB::table('payments as p')->leftJoin('payment_methods as pm','pm.id','=','p.payment_method_id')->where('p.sale_id',$s->id)->select('p.*','pm.name as method_name','pm.code as method_code')->get();
+        $s->barbers=$s->services->map(fn($x)=>['id'=>$x->barber_id,'name'=>trim(($x->barber_first_name??'').' '.($x->barber_last_name??''))])->filter(fn($x)=>$x['name']!=='')->unique('id')->values();
         $s->payments->transform(fn($p)=>tap($p,fn()=>$p->paid_at_local=\Carbon\CarbonImmutable::parse($p->paid_at,'UTC')->setTimezone($zone)->format('Y-m-d H:i')));
         $paid=$s->payments->reduce(fn($sum,$p)=>$sum+Money::cents((string)$p->amount),0);$s->paid_amount=Money::decimal($paid);$s->pending_amount=Money::decimal(Money::cents((string)$s->total_amount)-$paid);return Api::ok($s);
     }
@@ -58,7 +59,7 @@ class SaleController extends Controller {
         return Api::ok($action->execute($d,$this->branch($r),$this->user($r)),'Venta registrada.',201);
     }
     public function update(Request $r,UpdateSale $action) {
-        $d=$r->validate(['customer_id'=>'nullable|integer','notes'=>'nullable|string|max:2000','payment_method_id'=>'nullable|integer','services'=>'sometimes|array|max:50','services.*.service_id'=>'required|integer','services.*.barber_id'=>'required|integer','services.*.quantity'=>'required|integer|min:1|max:100','services.*.discount_amount'=>'sometimes|regex:/^\d{1,8}(\.\d{1,2})?$/','products'=>'sometimes|array|max:50','products.*.product_id'=>'required|integer|distinct','products.*.quantity'=>'required|integer|min:1|max:10000','products.*.discount_amount'=>'sometimes|regex:/^\d{1,8}(\.\d{1,2})?$/']);
+        $d=$r->validate(['customer_id'=>'nullable|integer','notes'=>'nullable|string|max:2000','payment_method_id'=>'nullable|integer','payments'=>'sometimes|array|max:10','payments.*.payment_method_id'=>'required|integer','payments.*.amount'=>'required|regex:/^\d{1,8}(\.\d{1,2})?$/','services'=>'sometimes|array|max:50','services.*.service_id'=>'required|integer','services.*.barber_id'=>'required|integer','services.*.quantity'=>'required|integer|min:1|max:100','services.*.discount_amount'=>'sometimes|regex:/^\d{1,8}(\.\d{1,2})?$/','products'=>'sometimes|array|max:50','products.*.product_id'=>'required|integer|distinct','products.*.quantity'=>'required|integer|min:1|max:10000','products.*.discount_amount'=>'sometimes|regex:/^\d{1,8}(\.\d{1,2})?$/']);
         return Api::ok($action->execute($d,(int)$r->route('id'),$this->branch($r),$this->user($r)),'Venta actualizada.');
     }
     public function payment(Request $r,RegisterPayment $action) {

@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useState, useCallback } from 'react';
+
+import { useCustomers } from 'src/hooks/use-customers';
 
 import { toast } from 'src/components/snackbar';
-import { useCustomers } from 'src/hooks/use-customers';
 
 export const emptyClientForm = {
   document_type: 'DNI',

@@ -40,7 +40,18 @@ class UpdateSale {
                 $productRows[]=['branch_id'=>$branch,'product_id'=>$p->product_id,'product_name'=>$master->name,'quantity'=>$qty,'unit_price'=>Money::decimal($price),'unit_cost'=>$p->average_cost,'discount_amount'=>Money::decimal($discount),'net_amount'=>Money::decimal($net)];
             }
             $total=$subtotal-$discounts;
-            if($total<$paid)Records::error('total_amount','El nuevo total (S/'.Money::decimal($total).') no puede ser menor al monto ya cobrado (S/'.Money::decimal($paid).'). Anule la venta y registre una nueva.');
+            $hasPayments=isset($d['payments']);
+            $payRows=[];$newPaid=0;
+            if($hasPayments){
+                foreach($d['payments'] as $p){
+                    $method=Records::active('payment_methods',(int)$p['payment_method_id']);
+                    $amt=Money::cents((string)$p['amount']);
+                    if($amt<=0)Records::error('payments','Cada pago debe tener un monto mayor a cero.');
+                    $newPaid+=$amt;$payRows[]=['payment_method_id'=>$method->id,'amount'=>Money::decimal($amt)];
+                }
+                if($newPaid>$total)Records::error('payments','La suma de pagos (S/'.Money::decimal($newPaid).') supera el total (S/'.Money::decimal($total).').' );
+            }
+            if(!$hasPayments&&$total<$paid)Records::error('total_amount','El nuevo total (S/'.Money::decimal($total).') no puede ser menor al monto ya cobrado (S/'.Money::decimal($paid).'). Anule la venta y registre una nueva.');
             // Reversa de productos vigentes: stock + movimiento RETURN, se marcan como anuladas.
             foreach(DB::table('sale_products')->where('sale_id',$id)->where('voided',false)->orderBy('product_id')->get() as $line){
                 $p=DB::table('branch_products')->where('branch_id',$branch)->where('product_id',$line->product_id)->lockForUpdate()->first();
@@ -57,9 +68,25 @@ class UpdateSale {
                 Records::insert('inventory_movements',['branch_id'=>$branch,'product_id'=>$row['product_id'],'sale_product_id'=>$lineId,'type'=>'SALE','quantity_delta'=>-$row['quantity'],'unit_cost'=>$row['unit_cost'],'occurred_at'=>now(),'created_by'=>$user,'operation_key'=>(string)Str::uuid(),'request_hash'=>null]);
             }
             DB::table('sales')->where('id',$id)->update(['customer_id'=>$d['customer_id']??null,'subtotal_amount'=>Money::decimal($subtotal),'discount_amount'=>Money::decimal($discounts),'total_amount'=>Money::decimal($total),'notes'=>$d['notes']??null,'updated_at'=>now()]);
-            if(isset($d['payment_method_id'])){
+            if($hasPayments){
+                $paidAt=DB::table('payments')->where('sale_id',$id)->min('paid_at')??now()->format('Y-m-d H:i:s');
+                DB::table('payments')->where('sale_id',$id)->delete();
+                foreach($payRows as $np){
+                    Records::insert('payments',['sale_id'=>$id,'branch_id'=>$branch,'payment_method_id'=>$np['payment_method_id'],'cash_session_id'=>null,'amount'=>$np['amount'],'tip_amount'=>'0.00','reference'=>null,'paid_at'=>$paidAt,'created_by'=>$user,'operation_key'=>(string)Str::uuid(),'request_hash'=>null]);
+                }
+            }elseif(isset($d['payment_method_id'])){
                 Records::active('payment_methods',(int)$d['payment_method_id']);
                 DB::table('payments')->where('sale_id',$id)->update(['payment_method_id'=>(int)$d['payment_method_id'],'updated_at'=>now()]);
+                // Ajustar pagos si el total cambió ($total ya está en centavos)
+                $payments=DB::table('payments')->where('sale_id',$id)->orderBy('id')->get();
+                $paymentSum=Money::cents((string)$payments->sum('amount'));
+                $totalCents=(int)$total;
+                if($payments->isNotEmpty()&&$paymentSum!==$totalCents){
+                    $diff=$totalCents-$paymentSum;
+                    $lastPayment=$payments->last();
+                    $newAmount=Money::decimal(Money::cents((string)$lastPayment->amount)+$diff);
+                    DB::table('payments')->where('id',$lastPayment->id)->update(['amount'=>$newAmount,'updated_at'=>now()]);
+                }
             }
             Audit::log($branch,$user,'UPDATE','sales',$id,['old_total'=>(string)$s->total_amount,'new_total'=>Money::decimal($total)]);return DB::table('sales')->where('id',$id)->first();
         },3);

@@ -10,8 +10,7 @@ import { useServices } from 'src/hooks/use-services';
 import { useProducts } from 'src/hooks/use-products';
 import { useEmployees } from 'src/hooks/use-employees';
 import { useCustomers } from 'src/hooks/use-customers';
-
-import axios, { endpoints } from 'src/utils/axios';
+import { usePosBootstrap } from 'src/hooks/use-pos-bootstrap';
 
 import { salesApi } from 'src/actions/sales';
 import { employeesApi } from 'src/actions/employees';
@@ -25,6 +24,8 @@ import { ClientSelectionCard } from './components/client-selection-card';
 import { BarberSelectionCard } from './components/barber-selection-card';
 import { ServiceSelectionCard } from './components/service-selection-card';
 import { AppointmentPickerCard } from './components/appointment-picker-card';
+import { computeSaleTotal, filterPosPaymentMethods } from './utils/sale-utils';
+import { buildSalePayload, resolveCustomerId } from './utils/build-sale-payload';
 
 export function ServiceRegistrationView() {
   const settings = useSettingsContext();
@@ -36,11 +37,10 @@ export function ServiceRegistrationView() {
   const { products, loading: productsLoading, fetchProducts, setProducts } = useProducts();
   const { employees, loading: employeesLoading, setEmployees } = useEmployees();
   const { customers, createCustomer, setCustomers } = useCustomers();
-  const [bootstrapping, setBootstrapping] = useState(true);
+  const { data: posData, loading: bootstrapping, loadBootstrap } = usePosBootstrap();
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [registering, setRegistering] = useState(false);
   const [confirmedAppointments, setConfirmedAppointments] = useState([]);
-  const [appointmentsLoading, setAppointmentsLoading] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
 
   const [selectedClient, setSelectedClient] = useState(null);
@@ -50,48 +50,52 @@ export function ServiceRegistrationView() {
   const [clientSearch, setClientSearch] = useState('');
   const [discountPercent, setDiscountPercent] = useState(0);
   const [discountAmount, setDiscountAmount] = useState(0);
-  const [paymentMethod, setPaymentMethod] = useState('CASH');
+  const [paymentRows, setPaymentRows] = useState([{ methodId: null, amount: '' }]);
   const [saleDate, setSaleDate] = useState(new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
-    const loadBootstrap = async () => {
-      setBootstrapping(true);
-      setAppointmentsLoading(true);
-      try {
-        const response = await axios.get(endpoints.pos.bootstrap);
-        const data = response.data?.data || {};
-        setServices(Array.isArray(data.services) ? data.services : []);
-        setProducts(Array.isArray(data.products) ? data.products : []);
-        setEmployees(Array.isArray(data.employees) ? data.employees : []);
-        setCustomers(Array.isArray(data.customers) ? data.customers : []);
-        setPaymentMethods(Array.isArray(data.payment_methods) ? data.payment_methods : []);
-        setConfirmedAppointments(Array.isArray(data.appointments) ? data.appointments : []);
-      } catch (error) {
-        console.error('Error loading POS bootstrap:', error);
-        toast.error('No se pudieron cargar los datos iniciales');
-      } finally {
-        setBootstrapping(false);
-        setAppointmentsLoading(false);
-      }
-    };
-
     loadBootstrap();
-  }, [setServices, setProducts, setEmployees, setCustomers]);
+  }, [loadBootstrap]);
 
-  // Si el método por defecto no existe en el catálogo, usar el primero disponible
+  // Distribuir el bootstrap del POS en los hooks de catálogo
   useEffect(() => {
-    const opts = paymentMethods.filter((m) => {
-      const code = (m.code || '').toUpperCase();
-      const name = (m.name || '').toUpperCase();
-      return code === 'CASH' || code === 'YAPE' || name.includes('EFECTIVO') || name.includes('YAPE');
-    });
-    if (opts.length > 0 && !opts.some((m) => (m.code || '').toUpperCase() === paymentMethod)) {
-      setPaymentMethod((opts[0].code || '').toUpperCase());
-    }
-  }, [paymentMethods, paymentMethod]);
+    if (!posData) return;
+    setServices(Array.isArray(posData.services) ? posData.services : []);
+    setProducts(Array.isArray(posData.products) ? posData.products : []);
+    setEmployees(Array.isArray(posData.employees) ? posData.employees : []);
+    setCustomers(Array.isArray(posData.customers) ? posData.customers : []);
+    setPaymentMethods(Array.isArray(posData.payment_methods) ? posData.payment_methods : []);
+    setConfirmedAppointments(Array.isArray(posData.appointments) ? posData.appointments : []);
+  }, [posData, setServices, setProducts, setEmployees, setCustomers]);
 
-  const getItemPrice = (item) => (typeof item.price === 'number' ? item.price : parseFloat(item.price) || 0);
+  // Solo métodos de pago disponibles para el POS (Efectivo y Yape)
+  const posPaymentMethods = filterPosPaymentMethods(paymentMethods);
+
+  // Total de la venta (misma lógica de descuento que el card)
+  const saleTotal = computeSaleTotal(addedItems, discountPercent, discountAmount);
+
+  // Autocompletar el monto cuando hay un solo método de pago
+  useEffect(() => {
+    setPaymentRows((rows) =>
+      rows.length === 1 ? [{ ...rows[0], amount: Number(saleTotal.toFixed(2)) }] : rows
+    );
+  }, [saleTotal]);
+
+  // Seleccionar método por defecto cuando cargan los métodos de pago
+  useEffect(() => {
+    if (posPaymentMethods.length === 0) return;
+    setPaymentRows((rows) => {
+      if (rows.length !== 1 || rows[0].methodId) return rows;
+      const preferred = posPaymentMethods.find((m) => {
+        const code = (m.code || '').toUpperCase();
+        const name = (m.name || '').toUpperCase();
+        return code === 'CASH' || name.includes('EFECTIVO');
+      }) || posPaymentMethods[0];
+      return [{ ...rows[0], methodId: preferred.id }];
+    });
+  }, [posPaymentMethods]);
+
   const getEmployeeName = (employee) =>
     [employee?.first_name, employee?.last_name].filter((name) => typeof name === 'string' && name).join(' ') || 'Barbero seleccionado';
   const getClientName = (client) =>
@@ -160,7 +164,7 @@ export function ServiceRegistrationView() {
 
   useEffect(() => {
     if (!appointmentParam || autoLoadedRef.current) return;
-    if (appointmentsLoading || employeesLoading || servicesLoading) return;
+    if (bootstrapping || employeesLoading || servicesLoading) return;
 
     const match = confirmedAppointments.find(
       (appt) => Number(appt.id) === Number(appointmentParam)
@@ -170,81 +174,24 @@ export function ServiceRegistrationView() {
   }, [
     appointmentParam,
     confirmedAppointments,
-    appointmentsLoading,
+    bootstrapping,
     employeesLoading,
     servicesLoading,
     handleSelectAppointment,
   ]);
 
-  const buildSalePayload = async () => {
-    // Resolver customer_id: si el cliente no tiene id (viene de apiperu), buscarlo por documento en la lista local
-    let customerId = selectedClient?.id ?? null;
-    if (selectedClient && !customerId && selectedClient.document_number) {
-      // Buscar si ya existe en la lista local de clientes por documento
-      const existingLocal = customers.find(
-        (c) => c.document_number === selectedClient.document_number
-      );
-      if (existingLocal) {
-        customerId = existingLocal.id;
-      } else {
-        // No existe localmente, crearlo
-        const response = await createCustomer({
-          document_type: selectedClient.document_type || 'DNI',
-          document_number: selectedClient.document_number || null,
-          first_name: selectedClient.first_name || selectedClient.full_name?.split(' ')[0] || 'Cliente',
-          last_name: selectedClient.last_name || selectedClient.full_name?.split(' ').slice(1).join(' ') || null,
-          phone: selectedClient.phone || null,
-          email: selectedClient.email || null,
-        });
-        const created = response?.data?.data || response?.data || response;
-        customerId = created?.id ?? null;
-      }
-    }
-
-    // Calcular descuento total (misma lógica que la tabla)
-    const subtotal = addedItems.reduce((sum, s) => sum + getItemPrice(s) * (s.quantity || 1), 0);
-    const discountPercentValue = typeof discountPercent === 'number' ? discountPercent : parseFloat(discountPercent) || 0;
-    const discountAmountValue = typeof discountAmount === 'number' ? discountAmount : parseFloat(discountAmount) || 0;
-    const finalDiscount = Math.min(Math.max(subtotal * (discountPercentValue / 100), discountAmountValue), subtotal);
-
-    // Repartir el descuento proporcionalmente entre las líneas (en centavos)
-    const lines = addedItems.map((item) => ({
-      item,
-      qty: item.quantity || 1,
-      priceCents: Math.round(getItemPrice(item) * 100),
-    }));
-    const subtotalCents = lines.reduce((sum, l) => sum + l.priceCents * l.qty, 0);
-    const discountCents = Math.min(Math.round(finalDiscount * 100), subtotalCents);
-    let allocatedCents = 0;
-
-    const serviceLines = [];
-    const productLines = [];
-    lines.forEach((line, index) => {
-      const lineCents = line.priceCents * line.qty;
-      let lineDiscountCents;
-      if (index === lines.length - 1) {
-        lineDiscountCents = discountCents - allocatedCents;
-      } else {
-        lineDiscountCents = subtotalCents > 0 ? Math.floor((discountCents * lineCents) / subtotalCents) : 0;
-        allocatedCents += lineDiscountCents;
-      }
-      const lineDiscountAmount = (lineDiscountCents / 100).toFixed(2);
-      if (line.item.itemType === 'product') {
-        productLines.push({ product_id: line.item.id, quantity: line.qty, discount_amount: lineDiscountAmount });
-      } else {
-        serviceLines.push({ service_id: line.item.id, barber_id: selectedBarber.id, quantity: line.qty, discount_amount: lineDiscountAmount });
-      }
+  const buildPayload = async () => {
+    const customerId = await resolveCustomerId({ selectedClient, customers, createCustomer });
+    return buildSalePayload({
+      customerId,
+      selectedAppointment,
+      notes,
+      saleDate,
+      addedItems,
+      selectedBarber,
+      discountPercent,
+      discountAmount,
     });
-
-    return {
-      operation_key: crypto.randomUUID(),
-      customer_id: customerId,
-      appointment_id: selectedAppointment ? Number(selectedAppointment.id) : null,
-      notes: notes || null,
-      sold_at: saleDate || null,
-      services: serviceLines,
-      products: productLines,
-    };
   };
 
   const handleRegisterService = async () => {
@@ -257,14 +204,21 @@ export function ServiceRegistrationView() {
       toast.warning('Selecciona un barbero para los servicios');
       return;
     }
-    const paymentMethodRow = paymentMethods.find((m) => (m.code || '').toUpperCase() === (paymentMethod || '').toUpperCase());
-    if (!paymentMethodRow?.id) {
-      toast.error('No se encontró el método de pago seleccionado');
+    // Validar pagos divididos
+    const validPayments = paymentRows.filter((p) => p.methodId && Number(p.amount) > 0);
+    if (validPayments.length === 0) {
+      toast.error('Agrega al menos un método de pago con monto');
       return;
     }
+    const paidTotal = validPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+    if (Math.abs(paidTotal - saleTotal) > 0.01) {
+      toast.error(`Los pagos (S/ ${paidTotal.toFixed(2)}) deben sumar el total (S/ ${saleTotal.toFixed(2)})`);
+      return;
+    }
+
     setRegistering(true);
     try {
-      const payload = await buildSalePayload();
+      const payload = await buildPayload();
       const saleResponse = await salesApi.create(payload);
       const sale = saleResponse?.data?.data || saleResponse?.data;
       const saleId = sale?.id;
@@ -273,12 +227,19 @@ export function ServiceRegistrationView() {
         return;
       }
 
-      await salesApi.registerPayment(saleId, {
-        operation_key: crypto.randomUUID(),
-        payment_method_id: paymentMethodRow.id,
-        paid_at: saleDate || null,
-        amount: Number(sale.total_amount ?? 0).toFixed(2),
-      });
+      // Registrar cada pago por separado (secuencial: el backend valida el saldo acumulado)
+      await validPayments.reduce(
+        (chain, payment) =>
+          chain.then(() =>
+            salesApi.registerPayment(saleId, {
+              operation_key: crypto.randomUUID(),
+              payment_method_id: payment.methodId,
+              paid_at: saleDate || null,
+              amount: Number(payment.amount).toFixed(2),
+            })
+          ),
+        Promise.resolve()
+      );
 
       toast.success(`Venta registrada correctamente (Total: S/ ${Number(sale.total_amount ?? 0).toFixed(2)})`);
 
@@ -290,6 +251,7 @@ export function ServiceRegistrationView() {
       setSelectedAppointment(null);
       setDiscountPercent(0);
       setDiscountAmount(0);
+      setPaymentRows([{ methodId: null, amount: '' }]);
       setNotes('');
     } catch (err) {
       toast.error(err?.message || 'Error al registrar la venta');
@@ -349,7 +311,7 @@ export function ServiceRegistrationView() {
           <Stack spacing={2}>
             <AppointmentPickerCard
               appointments={confirmedAppointments}
-              loading={appointmentsLoading}
+              loading={bootstrapping}
               selectedAppointment={selectedAppointment}
               onSelect={handleSelectAppointment}
             />
@@ -386,9 +348,9 @@ export function ServiceRegistrationView() {
             onRegisterService={handleRegisterService}
             onCancel={handleCancel}
             registering={registering}
-            paymentMethods={paymentMethods}
-            paymentMethod={paymentMethod}
-            setPaymentMethod={setPaymentMethod}
+            paymentMethods={posPaymentMethods}
+            paymentRows={paymentRows}
+            setPaymentRows={setPaymentRows}
             saleDate={saleDate}
             setSaleDate={setSaleDate}
           />
